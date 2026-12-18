@@ -60,6 +60,26 @@ export default function PatchNotesPage({ publicView = false }: { publicView?: bo
                     </li>
                   ))}
                 </ul>
+                {note.sub && note.sub.length > 0 && (
+                  <div className="mt-5 space-y-3 border-t border-line/60 pt-4">
+                    {note.sub.map((sub) => (
+                      <div key={sub.version} className="rounded-xl border border-line/60 bg-canvas/40 p-4">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="text-sm font-bold tracking-tight text-ink">{sub.version}</h3>
+                          <span className="ml-auto text-xs font-medium text-muted">{formatPatchDate(sub.date)}</span>
+                        </div>
+                        <ul className="mt-3 space-y-2">
+                          {sub.changes.map((change) => (
+                            <li key={change} className="flex items-start gap-3 text-sm leading-relaxed text-muted">
+                              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-muted/50" aria-hidden="true" />
+                              <span>{change}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </article>
             </li>
           );
