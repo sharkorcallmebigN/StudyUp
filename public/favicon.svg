@@ -1,35 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#9b86ff"/>
-      <stop offset="0.52" stop-color="#7357f5"/>
-      <stop offset="1" stop-color="#3f8cff"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.26" cy="0.16" r="0.8">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.4"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
-  <g transform="translate(256 256) scale(1) translate(-256 -256)">
-  <g>
-    <!-- bookmark ribbon -->
-    <path d="M322 150 h32 v104 l-16 -15 l-16 15 z" fill="#ffd166"/>
-    <!-- open book pages -->
-    <path d="M256 178 C222 152 176 142 130 148 L130 344 C176 338 222 348 256 374 Z" fill="#ffffff" fill-opacity="0.97"/>
-    <path d="M256 178 C290 152 336 142 382 148 L382 344 C336 338 290 348 256 374 Z" fill="#ffffff" fill-opacity="0.88"/>
-    <!-- spine -->
-    <path d="M256 178 V374" stroke="#6b52ef" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
-    <!-- page lines -->
-    <g fill="none" stroke="#6b52ef" stroke-opacity="0.42" stroke-width="11" stroke-linecap="round">
-      <path d="M164 208 C187 204 207 209 224 219"/>
-      <path d="M164 240 C187 236 207 241 224 251"/>
-      <path d="M164 272 C187 268 207 273 224 283"/>
-      <path d="M288 219 C305 209 325 204 348 208"/>
-      <path d="M288 251 C305 241 325 236 348 240"/>
-      <path d="M288 283 C305 273 325 268 348 272"/>
-    </g>
+  <rect width="512" height="512" rx="112" fill="#131627"/>
+  <g transform="translate(256 256) scale(6.481481481481482) translate(-32 -31)">
+    <path d="M32 4L52 26H42V37H22V26H12L32 4ZM5 39L27 45V58L5 52V39ZM59 39L37 45V58L59 52V39Z" fill="#a18afb"/>
   </g>
-</g>
 </svg>

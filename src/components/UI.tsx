@@ -1,8 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AlertCircle, CheckCircle2, Info, Loader2, LockKeyhole, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, Loader2, X, type LucideIcon } from "lucide-react";
 import gsap from "gsap";
 import { cn } from "../lib/utils";
 import { useReducedMotion } from "../lib/motion";
+import { StudyUpBadge } from "./StudyUpLogo";
 
 /* ------------------------------------------------------------------ */
 /* Brand                                                               */
@@ -11,10 +12,7 @@ import { useReducedMotion } from "../lib/motion";
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-[#9b86ff] via-[#7357f5] to-[#3f8cff] text-white shadow-[0_8px_24px_-8px_rgba(115,87,245,0.95)]">
-        <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.4),transparent_55%)]" />
-        <LockKeyhole size={18} strokeWidth={2.4} className="relative" />
-      </span>
+      <StudyUpBadge size={36} />
       {!compact && <span className="text-lg font-bold tracking-tight text-ink">StudyUp</span>}
     </span>
   );

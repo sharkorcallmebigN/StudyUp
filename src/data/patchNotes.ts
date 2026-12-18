@@ -3,11 +3,11 @@
  *
  * To add a release:
  * 1. Put the new version at the top of PATCH_NOTES (newest first).
- * 2. Change CURRENT_VERSION to the same version.
+ * 2. Change CURRENT_VERSION to the same name. For example: "Alpha 1.2".
  * 3. Keep each line short and plain.
  */
-export const CURRENT_VERSION = "1.2";
-export const VERSION_LABEL = `Ver ${CURRENT_VERSION}`;
+export const CURRENT_VERSION = "Alpha 1.1";
+export const VERSION_LABEL = CURRENT_VERSION;
 
 export interface PatchNote {
   version: string;
@@ -17,25 +17,29 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: "1.2",
+    version: "Alpha 1.1",
     date: "2026-12-18",
     changes: [
-      "Studily the pencil is here: your new study buddy and coach.",
-      "Studily now answers your study questions.",
-      "If one model is busy, Studily switches to another one automatically.",
-      "Patch notes page added.",
+      "StudyUp now has its own permanent link studyup-app.onrender.com.",
+      "Install app button that opens StudyUp in its own window.",
+      "Data moved to a hosted database so it is not lost.",
+      "Colors a little more vibrant.",
+      "Subtle book decoration.",
+      "Smoother page switching.",
+      "New sharp StudyUp logo.",
+      "Studily the pencil is here as the mascot and study buddy, replacing the AI coach name.",
+      "Studily now answers study questions with real AI.",
+      "If one model is busy, it switches to another automatically.",
+      "What's new patch notes page.",
     ],
   },
   {
-    version: "1.1",
+    version: "Release 1.0",
     date: "2026-12-18",
     changes: [
-      "StudyUp has its own permanent link: studyup-app.onrender.com.",
-      "Install app button that opens StudyUp in its own window.",
-      "Data moved to a hosted database so it is not lost.",
-      "Colors are a little more vibrant.",
-      "Subtle book decoration added.",
-      "Smoother page switching.",
+      "First StudyUp release.",
+      "Accounts, dashboard, focus timer, subjects, tasks, goals, calendar, and analytics.",
+      "Study chatbox included.",
     ],
   },
 ];

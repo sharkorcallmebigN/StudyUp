@@ -49,7 +49,7 @@ UI motion uses GSAP. Page changes use the browser View Transitions API when it i
 
 - Manifest: `public/manifest.webmanifest` (name StudyUp, standalone display, icons 192 and 512, maskable icons)
 - Service worker: `public/sw.js` (caches the app shell and static files, falls back to `public/offline.html`)
-- Icons: `public/icons/*` and `public/favicon.svg`. Regenerate with `bun run icons`.
+- Logo: `public/studyup-logo.svg` and the `StudyUpLogo` React component. Icons: `public/icons/*` and `public/favicon.svg`. Regenerate with `bun run icons`.
 - Install button: shown in the sidebar and mobile header when the browser offers install, or in Safari on iPhone/iPad where it shows "Share > Add to Home Screen" steps.
 
 ## Deploy on Render (free web service)

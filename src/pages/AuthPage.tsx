@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Megaphone, Moon, ShieldCheck, Sparkles, Sun, Timer, TrendingUp } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Megaphone, Moon, ShieldCheck, Sparkles, Sun, Timer, TrendingUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Logo, Spinner } from "../components/UI";
 import BookDecor from "../components/BookDecor";
 import InstallApp from "../components/InstallApp";
 import Studily from "../components/Studily";
+import { StudyUpMark } from "../components/StudyUpLogo";
 import { VERSION_LABEL } from "../data/patchNotes";
 import { cn } from "../lib/utils";
 
@@ -26,7 +27,7 @@ function AuthPreview() {
             <div className="mt-2 h-2 w-28 rounded-full bg-white/15" />
           </div>
           <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/10">
-            <LockKeyhole size={18} className="text-white/80" />
+            <StudyUpMark className="h-5 w-5 text-[#c2b8ff]" />
           </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2.5">

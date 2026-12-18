@@ -1,7 +1,7 @@
 import { ArrowLeft, CheckCircle2, Megaphone, Moon, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
-import { PageHeader } from "../components/UI";
+import { Logo, PageHeader } from "../components/UI";
 import InstallApp from "../components/InstallApp";
 import BookDecor from "../components/BookDecor";
 import { CURRENT_VERSION, PATCH_NOTES, VERSION_LABEL } from "../data/patchNotes";
@@ -44,7 +44,7 @@ export default function PatchNotesPage({ publicView = false }: { publicView?: bo
                 )}
               >
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-lg font-bold tracking-tight text-ink">{VERSION_LABEL.replace(CURRENT_VERSION, note.version)}</h2>
+                  <h2 className="text-lg font-bold tracking-tight text-ink">{note.version}</h2>
                   {current && <span className="chip border-accent/30 bg-accent/10 text-accent">Current</span>}
                   <span className="ml-auto text-xs font-medium text-muted">{formatPatchDate(note.date)}</span>
                 </div>
@@ -94,9 +94,7 @@ export default function PatchNotesPage({ publicView = false }: { publicView?: bo
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-4xl flex-col px-4 py-5 sm:px-6">
         <header className="mb-8 flex items-center justify-between gap-3">
           <Link to="/" className="rounded-xl focus-ring" aria-label="StudyUp sign in">
-            <span className="inline-flex items-center gap-2.5">
-              <span className="text-lg font-bold tracking-tight text-ink">StudyUp</span>
-            </span>
+            <Logo />
           </Link>
           <div className="flex items-center gap-2">
             <InstallApp variant="header" />

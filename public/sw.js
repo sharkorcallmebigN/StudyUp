@@ -1,5 +1,5 @@
 /* StudyUp service worker: keeps the app shell fast and gives a clean offline page. */
-const VERSION = "studyup-shell-v1";
+const VERSION = "studyup-shell-v2";
 const APP_SHELL = "/index.html";
 const OFFLINE_PAGE = "/offline.html";
 const PRECACHE = [
