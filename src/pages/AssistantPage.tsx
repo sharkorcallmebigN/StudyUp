@@ -91,23 +91,35 @@ export default function AssistantPage() {
       return;
     }
     const tempId = `temp-${Date.now()}`;
+    const assistantTempId = `assistant-temp-${Date.now()}`;
     const optimistic: AssistantMessage = { id: tempId, role: "user", content: clean, createdAt: new Date().toISOString() };
+    const placeholder: AssistantMessage = { id: assistantTempId, role: "assistant", content: "", createdAt: new Date().toISOString() };
     setInput("");
     setError(null);
     setNotice(null);
-    setMessages((prev) => [...prev, optimistic]);
+    setMessages((prev) => [...prev, optimistic, placeholder]);
     setSending(true);
     requestAnimationFrame(() => {
       if (textareaRef.current) textareaRef.current.style.height = "auto";
     });
     try {
-      const res = await sendAssistantMessage(clean);
-      setMessages((prev) => [...prev.filter((message) => message.id !== tempId), res.userMessage, res.assistantMessage]);
+      const res = await sendAssistantMessage(clean, {
+        onToken: (text) => {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === assistantTempId ? { ...m, content: m.content + text } : m)),
+          );
+        },
+      });
+      setMessages((prev) => [
+        ...prev.filter((m) => m.id !== tempId && m.id !== assistantTempId),
+        res.userMessage,
+        res.assistantMessage,
+      ]);
       setStatus(res.ai);
       setModes((prev) => ({ ...prev, [res.assistantMessage.id]: res.mode }));
       if (res.notice) setNotice(res.notice);
     } catch (err) {
-      setMessages((prev) => prev.filter((message) => message.id !== tempId));
+      setMessages((prev) => prev.filter((m) => m.id !== tempId && m.id !== assistantTempId));
       setInput(clean);
       setError(err instanceof Error ? err.message : "Studily could not answer. Please try again.");
       requestAnimationFrame(autoGrow);
@@ -262,7 +274,18 @@ export default function AssistantPage() {
                         <StudilyAvatar size={36} className="mt-0.5" />
                         <div className="min-w-0 max-w-[92%] flex-1">
                           <div className="rounded-2xl rounded-tl-md border border-line/80 bg-raised/45 px-4 py-3.5">
-                            <SimpleMarkdown content={message.content} />
+                            {message.content ? (
+                              <SimpleMarkdown content={message.content} />
+                            ) : (
+                              <span className="flex items-center gap-2 text-muted">
+                                <span className="flex gap-1" aria-hidden="true">
+                                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.3s]" />
+                                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.15s]" />
+                                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent" />
+                                </span>
+                                Studily is writing…
+                              </span>
+                            )}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-2 px-1 text-[11px] text-muted">
                             <span>Studily</span>
@@ -280,19 +303,7 @@ export default function AssistantPage() {
                     ),
                   )}
 
-                  {sending && (
-                    <div className="flex items-start gap-3" role="status" aria-label="Studily is thinking">
-                      <StudilyAvatar size={36} className="mt-0.5" />
-                      <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-line/80 bg-raised/45 px-4 py-3.5 text-sm text-muted">
-                        <span className="flex gap-1" aria-hidden="true">
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.3s]" />
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.15s]" />
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent" />
-                        </span>
-                        Studily is thinking through your data…
-                      </div>
-                    </div>
-                  )}
+
                   <div ref={endRef} />
                 </>
               )}

@@ -58,13 +58,13 @@ interface AppContextValue {
   createEvent: (input: EventInput & { completed?: boolean }) => Promise<void>;
   updateEvent: (id: string, patch: Partial<EventInput> & { completed?: boolean }) => Promise<void>;
   deleteEvent: (id: string) => Promise<void>;
-  sendAssistantMessage: (message: string) => Promise<ChatResponse>;
+  sendAssistantMessage: (message: string, options?: { onToken?: (text: string) => void }) => Promise<ChatResponse>;
   clearAssistantHistory: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const DEFAULT_AI: AIStatus = { configured: false, model: "gemini-3.8-flash" };
+const DEFAULT_AI: AIStatus = { configured: false, model: "gemini-3.1-flash-lite" };
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -353,16 +353,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const sendAssistantMessage = useCallback(
-    async (message: string) => {
-      const res = await request<ChatResponse>(
-        "/api/assistant/chat",
-        { method: "POST", body: { message, timezoneOffsetMinutes: new Date().getTimezoneOffset() } },
-        "Studily could not answer.",
-      );
+    async (message: string, options?: { onToken?: (text: string) => void }) => {
+      let response: Response;
+      try {
+        response = await fetch("/api/assistant/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ message, timezoneOffsetMinutes: new Date().getTimezoneOffset() }),
+        });
+      } catch {
+        throw new ApiError("Cannot reach the StudyUp server. Check that it is running and try again.", 0);
+      }
+      if (!response.ok) {
+        let msg = `Request failed (${response.status}). Please try again.`;
+        try {
+          const payload = (await response.json()) as { error?: string } | null;
+          if (payload && typeof payload.error === "string") msg = payload.error;
+        } catch {
+          // Response may not be JSON (e.g. an SSE stream that failed early).
+        }
+        throw new ApiError(msg, response.status);
+      }
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let userMessage: AssistantMessage | null = null;
+      let assistantMessage: AssistantMessage | null = null;
+      let mode: "ai" | "coach" = "coach";
+      let notice: string | undefined;
+      let aiStatus: AIStatus | undefined;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const payload = trimmed.slice(5).trim();
+          if (!payload) continue;
+          let json: any;
+          try {
+            json = JSON.parse(payload);
+          } catch {
+            continue;
+          }
+          if (json.type === "user") userMessage = json.userMessage;
+          else if (json.type === "token" && typeof json.text === "string") options?.onToken?.(json.text);
+          else if (json.type === "done") {
+            assistantMessage = json.assistantMessage;
+            mode = json.mode;
+            notice = json.notice;
+            aiStatus = json.ai;
+          }
+        }
+      }
+      if (!assistantMessage || !aiStatus) {
+        throw new ApiError("Studily did not finish replying. Please try again.", 0);
+      }
+      const res: ChatResponse = { userMessage: userMessage!, assistantMessage, mode, notice, ai: aiStatus };
       setData((prev) => (prev ? { ...prev, ai: res.ai } : prev));
       return res;
     },
-    [request],
+    [setData],
   );
 
   const clearAssistantHistory = useCallback(async () => {

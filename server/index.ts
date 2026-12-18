@@ -260,11 +260,13 @@ const requireAuth: RequestHandler = async (req, res, next) => {
 
 const DEFAULT_AI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
 const DEFAULT_AI_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
   "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "gemini-3-flash-preview",
   "gemma-4-31b-it",
 ];
 
@@ -981,18 +983,133 @@ async function callAIModels<T = string>(
   throw new Error(`All AI models failed. Last error: ${lastError}`);
 }
 
-async function callAI(history: { role: string; content: string }[], snapshot: CoachSnapshot): Promise<string> {
-  const system = [
+function compactSnapshot(s: CoachSnapshot) {
+  return {
+    today: s.today,
+    todayMinutes: s.todayMinutes,
+    weekMinutes: s.weekMinutes,
+    monthMinutes: s.monthMinutes,
+    streak: s.streak,
+    goals: s.goals,
+    subjects: s.subjects.map((x) => ({ name: x.name, weekGoal: x.weeklyGoalMinutes, week: x.thisWeekMinutes, total: x.totalMinutes })),
+    overdue: s.overdue.slice(0, 5),
+    upcomingTasks: s.upcomingTasks.slice(0, 5),
+    upcomingEvents: s.upcomingEvents.slice(0, 5),
+    completedTasks: s.completedTasks,
+    openTasks: s.openTasks,
+  };
+}
+
+function buildAssistantSystem(snapshot: CoachSnapshot): string {
+  return [
     "You are Studily, a little yellow pencil with a pink eraser who helps students study inside the StudyUp app.",
     "You are a calm, practical study buddy. Be friendly and encouraging without being childish.",
     "Use only the student's real data below. Never invent tasks, events, grades, or study time.",
-    "Give short, specific answers (at most 220 words) with clean Markdown. Prefer concrete next steps over generic advice.",
+    "Give short, specific answers (at most 180 words) with clean Markdown. Prefer concrete next steps over generic advice.",
     "If the student asks for a plan, use their overdue tasks, upcoming deadlines, goals, and subject progress.",
     "Do not shame the student for missed goals. If you are unsure, say so and suggest a small next step.",
     "Today's date in the student's timezone is " + snapshot.today + ".",
-    "STUDENT DATA (JSON): " + JSON.stringify(snapshot),
+    "STUDENT DATA (JSON): " + JSON.stringify(compactSnapshot(snapshot)),
   ].join("\n");
-  return callAIModels<string>([{ role: "system", content: system }, ...history], { temperature: 0.6, maxTokens: 800, timeoutMs: 15000 });
+}
+
+async function callAI(history: { role: string; content: string }[], snapshot: CoachSnapshot): Promise<string> {
+  const system = buildAssistantSystem(snapshot);
+  return callAIModels<string>([{ role: "system", content: system }, ...history], { temperature: 0.6, maxTokens: 700, timeoutMs: 15000 });
+}
+
+async function streamAIChat(
+  messages: AIChatMessage[],
+  options: { temperature?: number; maxTokens?: number; timeoutMs?: number },
+  onToken: (token: string) => void,
+): Promise<{ model: string; text: string }> {
+  const key = aiKey();
+  if (!key) throw new Error("AI provider is not configured.");
+  const baseUrl = aiBaseUrl();
+  const candidates = aiCandidates();
+  const maxTokens = options.maxTokens ?? 700;
+  const timeoutMs = options.timeoutMs ?? 20000;
+  const firstTokenTimeout = 8000;
+  let lastError = "No AI model is configured.";
+  for (const model of candidates) {
+    let accumulated = "";
+    let gotFirst = false;
+    const controller = new AbortController();
+    const totalTimer = setTimeout(() => controller.abort(), timeoutMs);
+    const firstTimer = setTimeout(() => {
+      if (!gotFirst) controller.abort();
+    }, firstTokenTimeout);
+    try {
+      const response = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, temperature: options.temperature ?? 0.6, max_tokens: maxTokens, messages, stream: true }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const text = await response.text().catch(() => "");
+        const error = new Error(`model ${model} returned ${response.status}: ${text.slice(0, 200)}`) as Error & { status?: number };
+        error.status = response.status;
+        throw error;
+      }
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === "[DONE]") continue;
+          let json: any;
+          try {
+            json = JSON.parse(payload);
+          } catch {
+            continue;
+          }
+          const delta = json.choices?.[0]?.delta?.content;
+          if (typeof delta === "string" && delta.length > 0) {
+            if (!gotFirst) {
+              gotFirst = true;
+              clearTimeout(firstTimer);
+            }
+            accumulated += delta;
+            onToken(delta);
+          }
+        }
+      }
+      clearTimeout(totalTimer);
+      clearTimeout(firstTimer);
+      if (!accumulated.trim()) throw new Error(`model ${model} returned an empty reply`);
+      if (model !== candidates[0]) {
+        console.warn(`[ai] primary model ${candidates[0]} failed; fallback ${model} answered.`);
+      }
+      return { model, text: accumulated.trim() };
+    } catch (error) {
+      clearTimeout(totalTimer);
+      clearTimeout(firstTimer);
+      const status = (error as { status?: number }).status;
+      const retryable = status === undefined || status === 429 || status === 404 || status >= 500;
+      lastError = error instanceof Error ? error.message : String(error);
+      if (gotFirst) {
+        const note = "\n\n_Studily's connection dropped mid-answer._";
+        onToken(note);
+        return { model, text: (accumulated + note).trim() };
+      }
+      if (!retryable) {
+        console.error(`[ai] ${lastError}`);
+        throw error;
+      }
+      const hasNext = candidates.indexOf(model) < candidates.length - 1;
+      console.error(`[ai] ${lastError}${hasNext ? "; trying the next model" : ""}`);
+    }
+  }
+  throw new Error(`All AI models failed. Last error: ${lastError}`);
 }
 
 app.get("/api/assistant/messages", requireAuth, async (req, res) => {
@@ -1012,38 +1129,67 @@ app.post("/api/assistant/chat", requireAuth, async (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   const message = cleanText(body.message, 2000);
   if (!message) return void res.status(400).json({ error: "Write a message first." });
+
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  const send = (payload: any) => {
+    try {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    } catch {
+      // Client disconnected; ignore.
+    }
+  };
+
   const now = new Date().toISOString();
   const userMessage = { id: randomUUID(), role: "user", content: message, createdAt: now };
   await db
     .query("INSERT INTO assistant_messages (id, user_id, role, content, created_at) VALUES (?, ?, 'user', ?, ?)")
     .run(userMessage.id, userId, message, now);
+  send({ type: "user", userMessage });
 
   const snapshot = await buildCoachSnapshot(userId, body.timezoneOffsetMinutes);
+  const historyRows = (await db
+    .query("SELECT role, content FROM assistant_messages WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 12")
+    .all(userId)) as unknown as { role: string; content: string }[];
+  const history = historyRows.reverse().map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
+
   let reply = "";
   let mode: "ai" | "coach" = "coach";
   let notice: string | undefined;
+  send({ type: "start" });
+
   try {
     if (!aiKey()) throw new Error("AI provider is not configured.");
-    const historyRows = (await db
-      .query("SELECT role, content FROM assistant_messages WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 16")
-      .all(userId)) as unknown as { role: string; content: string }[];
-    const history = historyRows.reverse().map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
-    reply = await callAI(history, snapshot);
+    const result = await streamAIChat(
+      [{ role: "system", content: buildAssistantSystem(snapshot) }, ...history],
+      { temperature: 0.6, maxTokens: 700, timeoutMs: 20000 },
+      (token) => {
+        reply += token;
+        send({ type: "token", text: token });
+      },
+    );
+    reply = result.text;
     mode = "ai";
   } catch (error) {
     console.error("[assistant]", error instanceof Error ? error.message : error);
-    reply = localCoachReply(message, snapshot);
+    const local = localCoachReply(message, snapshot);
+    reply = local;
     mode = "coach";
     notice = aiKey()
       ? "Studily could not reach an AI model right now, so this reply comes from the built-in Studily study guide."
       : "No AI key is set, so Studily used the built-in study guide with your real data.";
+    send({ type: "token", text: local });
   }
 
   const assistantMessage = { id: randomUUID(), role: "assistant", content: reply, createdAt: new Date().toISOString() };
   await db
     .query("INSERT INTO assistant_messages (id, user_id, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)")
     .run(assistantMessage.id, userId, reply, assistantMessage.createdAt);
-  res.json({ userMessage, assistantMessage, mode, notice, ai: { configured: Boolean(aiKey()), model: aiModel() } });
+
+  send({ type: "done", assistantMessage, mode, notice, ai: { configured: Boolean(aiKey()), model: aiModel() } });
+  res.end();
 });
 
 /* ------------------------------------------------------------------ */
