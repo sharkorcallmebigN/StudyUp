@@ -6,7 +6,7 @@
  * 2. Change CURRENT_VERSION to the same name. For example: "Alpha 1.2".
  * 3. Keep each line short and plain.
  */
-export const CURRENT_VERSION = "Alpha 1.1";
+export const CURRENT_VERSION = "Alpha 1.2";
 export const VERSION_LABEL = CURRENT_VERSION;
 
 export interface PatchNote {
@@ -16,6 +16,13 @@ export interface PatchNote {
 }
 
 export const PATCH_NOTES: PatchNote[] = [
+  {
+    version: "Alpha 1.2",
+    date: "2026-12-18",
+    changes: [
+      "Study sets are here. Turn your notes or a topic into flashcards and questions with Studily. Practice with flashcards, learn mode, test mode and match. Your progress on each card is saved.",
+    ],
+  },
   {
     version: "Alpha 1.1",
     date: "2026-12-18",

@@ -12,6 +12,8 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import GoalsPage from "./pages/GoalsPage";
 import CalendarPage from "./pages/CalendarPage";
 import AssistantPage from "./pages/AssistantPage";
+import SetsPage from "./pages/SetsPage";
+import SetDetailPage from "./pages/SetDetailPage";
 import PatchNotesPage from "./pages/PatchNotesPage";
 
 export default function App() {
@@ -57,6 +59,8 @@ export default function App() {
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/goals" element={<GoalsPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/sets" element={<SetsPage />} />
+            <Route path="/sets/:id" element={<SetDetailPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/whats-new" element={<PatchNotesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

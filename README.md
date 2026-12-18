@@ -13,6 +13,7 @@ StudyUp is a student study and productivity app. It helps students plan study se
 - **Goals:** daily, weekly, and monthly targets, milestones, and personal records.
 - **Calendar:** study sessions, exams, and deadlines in a month view.
 - **Studily:** a pencil mascot and study buddy who answers questions in the chat using the student's saved StudyUp data.
+- **Study Sets:** turn a topic or notes into flashcards with Studily, or create cards manually. Practice with flashcards, learn mode, test mode, and match. Each card keeps its own progress in boxes 1 to 5, and test and learn scores are saved.
 - **Installable app:** add StudyUp to a phone or computer Home Screen. It opens in its own window and has an offline page.
 - **Patch notes:** a What's new page with the latest changes. Edit `src/data/patchNotes.ts` to add a release.
 
@@ -88,3 +89,5 @@ The server uses local SQLite at `data/lockd.db` when `TURSO_DATABASE_URL` is emp
 ## Data
 
 Locally, StudyUp saves data in `data/lockd.db`. The file name stays `lockd.db` so that existing data is kept after the rename to StudyUp. In production on Render, StudyUp saves data in the hosted Turso database.
+
+Study Sets use three tables: `study_sets`, `study_cards`, and `study_attempts`. The server creates them at startup with `CREATE TABLE IF NOT EXISTS` and indexes, so existing data is kept. `bun run db:migrate` also includes them.

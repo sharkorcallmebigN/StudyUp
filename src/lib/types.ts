@@ -123,3 +123,68 @@ export interface ChatResponse {
   notice?: string;
   ai: AIStatus;
 }
+
+export type StudyPracticeMode = "flashcards" | "learn" | "test" | "match";
+export type StudyAttemptMode = "learn" | "test" | "match";
+
+export interface StudySetSummary {
+  id: string;
+  title: string;
+  subjectId: string | null;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  cardCount: number;
+  knownCount: number;
+  seenCount: number;
+  mastery: number;
+}
+
+export interface StudyCard {
+  id: string;
+  setId: string;
+  term: string;
+  definition: string;
+  box: number;
+  strength: number;
+  timesSeen: number;
+  timesCorrect: number;
+  lastReviewedAt: string | null;
+  starred: boolean;
+  createdAt: string;
+}
+
+export interface StudyAttempt {
+  id: string;
+  setId: string;
+  mode: StudyAttemptMode;
+  score: number;
+  total: number;
+  createdAt: string;
+}
+
+export interface StudySetDetail {
+  set: StudySetSummary;
+  cards: StudyCard[];
+  attempts: StudyAttempt[];
+}
+
+export interface StudySetCardInput {
+  term: string;
+  definition: string;
+}
+
+export interface StudySetCreateInput {
+  title: string;
+  subjectId: string | null;
+  description?: string;
+  cards?: StudySetCardInput[];
+}
+
+export interface StudySetGenerateInput {
+  topic: string;
+  notes: string;
+  count: number;
+  subjectId: string | null;
+  title?: string;
+}

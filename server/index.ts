@@ -925,22 +925,17 @@ function localCoachReply(message: string, s: CoachSnapshot): string {
   ].join("\n");
 }
 
-async function callAI(history: { role: string; content: string }[], snapshot: CoachSnapshot): Promise<string> {
+type AIChatMessage = { role: string; content: string };
+
+async function callAIModels<T = string>(
+  messages: AIChatMessage[],
+  options: { temperature?: number; maxTokens?: number; timeoutMs?: number; parse?: (content: string) => T } = {},
+): Promise<T> {
   const key = aiKey();
   if (!key) throw new Error("AI provider is not configured.");
   const baseUrl = aiBaseUrl();
   const candidates = aiCandidates();
-  const system = [
-    "You are Studily, a little yellow pencil with a pink eraser who helps students study inside the StudyUp app.",
-    "You are a calm, practical study buddy. Be friendly and encouraging without being childish.",
-    "Use only the student's real data below. Never invent tasks, events, grades, or study time.",
-    "Give short, specific answers (at most 220 words) with clean Markdown. Prefer concrete next steps over generic advice.",
-    "If the student asks for a plan, use their overdue tasks, upcoming deadlines, goals, and subject progress.",
-    "Do not shame the student for missed goals. If you are unsure, say so and suggest a small next step.",
-    "Today's date in the student's timezone is " + snapshot.today + ".",
-    "STUDENT DATA (JSON): " + JSON.stringify(snapshot),
-  ].join("\n");
-
+  const parse = options.parse ?? ((content: string) => content as T);
   let lastError = "No AI model is configured.";
   for (const model of candidates) {
     try {
@@ -949,12 +944,12 @@ async function callAI(history: { role: string; content: string }[], snapshot: Co
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model,
-          temperature: 0.6,
-          max_tokens: 800,
-          messages: [{ role: "system", content: system }, ...history],
+          temperature: options.temperature ?? 0.6,
+          max_tokens: options.maxTokens ?? 800,
+          messages,
         }),
         // Keep each model attempt short so one busy model cannot hold up the chat.
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(options.timeoutMs ?? 15000),
       });
       if (!response.ok) {
         const text = await response.text().catch(() => "");
@@ -966,23 +961,38 @@ async function callAI(history: { role: string; content: string }[], snapshot: Co
       const raw = data.choices?.[0]?.message?.content;
       const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p: { text?: string }) => p?.text ?? "").join("") : "";
       if (!content.trim()) throw new Error(`model ${model} returned an empty reply`);
+      const parsed = parse(content.trim());
       if (model !== candidates[0]) {
-        console.warn(`[assistant] primary model ${candidates[0]} failed; fallback ${model} answered.`);
+        console.warn(`[ai] primary model ${candidates[0]} failed; fallback ${model} answered.`);
       }
-      return content.trim();
+      return parsed;
     } catch (error) {
       const status = (error as { status?: number }).status;
       const retryable = status === undefined || status === 429 || status === 404 || status >= 500;
       lastError = error instanceof Error ? error.message : String(error);
       if (!retryable) {
-        console.error(`[assistant] ${lastError}`);
+        console.error(`[ai] ${lastError}`);
         throw error;
       }
       const hasNext = candidates.indexOf(model) < candidates.length - 1;
-      console.error(`[assistant] ${lastError}${hasNext ? "; trying the next model" : ""}`);
+      console.error(`[ai] ${lastError}${hasNext ? "; trying the next model" : ""}`);
     }
   }
   throw new Error(`All AI models failed. Last error: ${lastError}`);
+}
+
+async function callAI(history: { role: string; content: string }[], snapshot: CoachSnapshot): Promise<string> {
+  const system = [
+    "You are Studily, a little yellow pencil with a pink eraser who helps students study inside the StudyUp app.",
+    "You are a calm, practical study buddy. Be friendly and encouraging without being childish.",
+    "Use only the student's real data below. Never invent tasks, events, grades, or study time.",
+    "Give short, specific answers (at most 220 words) with clean Markdown. Prefer concrete next steps over generic advice.",
+    "If the student asks for a plan, use their overdue tasks, upcoming deadlines, goals, and subject progress.",
+    "Do not shame the student for missed goals. If you are unsure, say so and suggest a small next step.",
+    "Today's date in the student's timezone is " + snapshot.today + ".",
+    "STUDENT DATA (JSON): " + JSON.stringify(snapshot),
+  ].join("\n");
+  return callAIModels<string>([{ role: "system", content: system }, ...history], { temperature: 0.6, maxTokens: 800, timeoutMs: 15000 });
 }
 
 app.get("/api/assistant/messages", requireAuth, async (req, res) => {
@@ -1034,6 +1044,417 @@ app.post("/api/assistant/chat", requireAuth, async (req, res) => {
     .query("INSERT INTO assistant_messages (id, user_id, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)")
     .run(assistantMessage.id, userId, reply, assistantMessage.createdAt);
   res.json({ userMessage, assistantMessage, mode, notice, ai: { configured: Boolean(aiKey()), model: aiModel() } });
+});
+
+/* ------------------------------------------------------------------ */
+/* Study sets                                                          */
+/* ------------------------------------------------------------------ */
+
+type StudySetSummary = {
+  id: string;
+  title: string;
+  subjectId: string | null;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  cardCount: number;
+  knownCount: number;
+  seenCount: number;
+  mastery: number;
+};
+
+type StudyCardRow = {
+  id: string;
+  setId: string;
+  term: string;
+  definition: string;
+  box: number;
+  strength: number;
+  timesSeen: number;
+  timesCorrect: number;
+  lastReviewedAt: string | null;
+  starred: number;
+  createdAt: string;
+};
+
+const SET_SUMMARY_SELECT = `
+  SELECT s.id, s.title, s.subject_id AS subjectId, s.description, s.created_at AS createdAt, s.updated_at AS updatedAt,
+    COUNT(c.id) AS cardCount,
+    COALESCE(SUM(CASE WHEN c.box >= 5 THEN 1 ELSE 0 END), 0) AS knownCount,
+    COALESCE(SUM(CASE WHEN c.last_reviewed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS seenCount
+  FROM study_sets s
+  LEFT JOIN study_cards c ON c.set_id = s.id AND c.user_id = s.user_id
+`;
+
+const CARD_SELECT = `
+  SELECT id, set_id AS setId, term, definition, box, strength, times_seen AS timesSeen, times_correct AS timesCorrect,
+    last_reviewed_at AS lastReviewedAt, starred, created_at AS createdAt
+  FROM study_cards
+`;
+
+function mapSetSummary(row: Record<string, any>): StudySetSummary {
+  const cardCount = Number(row.cardCount ?? 0);
+  const knownCount = Number(row.knownCount ?? 0);
+  return {
+    id: String(row.id),
+    title: String(row.title),
+    subjectId: row.subjectId ? String(row.subjectId) : null,
+    description: String(row.description ?? ""),
+    createdAt: String(row.createdAt),
+    updatedAt: String(row.updatedAt),
+    cardCount,
+    knownCount,
+    seenCount: Number(row.seenCount ?? 0),
+    mastery: cardCount > 0 ? Math.round((knownCount / cardCount) * 100) : 0,
+  };
+}
+
+function mapStudyCard(row: StudyCardRow) {
+  return {
+    id: row.id,
+    setId: row.setId,
+    term: row.term,
+    definition: row.definition,
+    box: Number(row.box),
+    strength: Number(row.strength),
+    timesSeen: Number(row.timesSeen),
+    timesCorrect: Number(row.timesCorrect),
+    lastReviewedAt: row.lastReviewedAt ?? null,
+    starred: Boolean(row.starred),
+    createdAt: row.createdAt,
+  };
+}
+
+function mapStudyAttempt(row: Record<string, any>) {
+  return {
+    id: String(row.id),
+    setId: String(row.setId),
+    mode: String(row.mode),
+    score: Number(row.score),
+    total: Number(row.total),
+    createdAt: String(row.createdAt),
+  };
+}
+
+async function listStudySets(userId: string) {
+  const rows = (await db.query(`${SET_SUMMARY_SELECT} WHERE s.user_id = ? GROUP BY s.id ORDER BY s.updated_at DESC, s.created_at DESC`).all(userId)) as Record<string, any>[];
+  return rows.map(mapSetSummary);
+}
+
+async function getStudySetSummary(userId: string, id: string) {
+  const row = (await db.query(`${SET_SUMMARY_SELECT} WHERE s.user_id = ? AND s.id = ? GROUP BY s.id`).get(userId, id)) as Record<string, any> | null;
+  return row ? mapSetSummary(row) : null;
+}
+
+async function loadStudySet(userId: string, id: string) {
+  const set = await getStudySetSummary(userId, id);
+  if (!set) return null;
+  const cards = ((await db.query(`${CARD_SELECT} WHERE set_id = ? AND user_id = ? ORDER BY created_at ASC, rowid ASC`).all(id, userId)) as unknown as StudyCardRow[]).map(mapStudyCard);
+  const attempts = ((await db.query(
+    "SELECT id, set_id AS setId, mode, score, total, created_at AS createdAt FROM study_attempts WHERE set_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 20",
+  ).all(id, userId)) as Record<string, any>[]).map(mapStudyAttempt);
+  return { set, cards, attempts };
+}
+
+async function getOwnedCard(userId: string, cardId: string) {
+  return (await db.query(`${CARD_SELECT} WHERE id = ? AND user_id = ?`).get(cardId, userId)) as StudyCardRow | null;
+}
+
+async function touchStudySet(userId: string, setId: string) {
+  await db.query("UPDATE study_sets SET updated_at = ? WHERE id = ? AND user_id = ?").run(new Date().toISOString(), setId, userId);
+}
+
+function parseGeneratedSet(content: string): { title: string; cards: { term: string; definition: string }[] } {
+  const cleaned = content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const candidates = [cleaned];
+  const arrayStart = cleaned.indexOf("[");
+  const arrayEnd = cleaned.lastIndexOf("]");
+  if (arrayStart >= 0 && arrayEnd > arrayStart) candidates.push(cleaned.slice(arrayStart, arrayEnd + 1));
+  const objectStart = cleaned.indexOf("{");
+  const objectEnd = cleaned.lastIndexOf("}");
+  if (objectStart >= 0 && objectEnd > objectStart) candidates.push(cleaned.slice(objectStart, objectEnd + 1));
+
+  let parsed: unknown = null;
+  for (const candidate of candidates) {
+    try {
+      parsed = JSON.parse(candidate);
+      break;
+    } catch {
+      // Try the next possible JSON slice.
+    }
+  }
+
+  let title = "";
+  let rawCards: unknown = null;
+  if (Array.isArray(parsed)) rawCards = parsed;
+  else if (parsed && typeof parsed === "object") {
+    const object = parsed as Record<string, unknown>;
+    title = typeof object.title === "string" ? object.title.trim().slice(0, 120) : "";
+    rawCards = object.cards ?? object.flashcards ?? object.items ?? null;
+  }
+  if (!Array.isArray(rawCards)) throw new Error("AI reply did not contain a card array");
+
+  const cards: { term: string; definition: string }[] = [];
+  const seen = new Set<string>();
+  for (const item of rawCards.slice(0, 40)) {
+    if (!item || typeof item !== "object") continue;
+    const source = item as Record<string, unknown>;
+    const term = (typeof source.term === "string" ? source.term : typeof source.question === "string" ? source.question : "").trim().slice(0, 160);
+    const definition = (typeof source.definition === "string" ? source.definition : typeof source.answer === "string" ? source.answer : "")
+      .trim()
+      .slice(0, 500);
+    if (!term || !definition) continue;
+    const key = `${term.toLowerCase()}::${definition.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cards.push({ term, definition });
+  }
+  if (cards.length === 0) throw new Error("AI reply did not contain usable cards");
+  return { title, cards };
+}
+
+app.get("/api/sets", requireAuth, async (req, res) => {
+  res.json({ sets: await listStudySets(req.user!.id) });
+});
+
+app.post("/api/sets", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const title = cleanText(body.title, 120);
+  const subjectId = await resolveSubject(userId, body.subjectId);
+  if (!title) return void res.status(400).json({ error: "Give your study set a title." });
+  if (subjectId === undefined) return void res.status(400).json({ error: "That subject does not exist." });
+  const description = typeof body.description === "string" ? body.description.trim().slice(0, 5000) : "";
+  const rawCards = Array.isArray(body.cards) ? body.cards : [];
+  const cards: { term: string; definition: string }[] = [];
+  for (const item of rawCards.slice(0, 200)) {
+    if (!item || typeof item !== "object") continue;
+    const source = item as Record<string, unknown>;
+    const term = cleanText(source.term, 160);
+    const definition = cleanText(source.definition, 500);
+    if (term && definition) cards.push({ term, definition });
+  }
+  if (rawCards.length > 0 && cards.length === 0) {
+    return void res.status(400).json({ error: "Add at least one card with a term and a definition." });
+  }
+
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  await db
+    .query("INSERT INTO study_sets (id, user_id, title, subject_id, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(id, userId, title, subjectId, description, now, now);
+  for (const card of cards) {
+    await db
+      .query(
+        `INSERT INTO study_cards (id, set_id, user_id, term, definition, box, strength, times_seen, times_correct, last_reviewed_at, starred, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0, NULL, 0, ?, ?)`,
+      )
+      .run(randomUUID(), id, userId, card.term, card.definition, now, now);
+  }
+  res.status(201).json(await loadStudySet(userId, id));
+});
+
+app.post("/api/sets/generate", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const topic = typeof body.topic === "string" ? body.topic.trim().slice(0, 300) : "";
+  const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 6000) : "";
+  if (!topic && !notes) return void res.status(400).json({ error: "Add a topic or some notes first." });
+  const subjectId = await resolveSubject(userId, body.subjectId);
+  if (subjectId === undefined) return void res.status(400).json({ error: "That subject does not exist." });
+  const requestedTitle = body.title !== undefined && body.title !== null && body.title !== "" ? cleanText(body.title, 120) : null;
+  if (body.title !== undefined && body.title !== null && body.title !== "" && !requestedTitle) {
+    return void res.status(400).json({ error: "That title is too long." });
+  }
+  const requestedCount = Number(body.count);
+  const count = Number.isFinite(requestedCount) ? Math.max(8, Math.min(20, Math.round(requestedCount))) : 12;
+
+  let generated: { title: string; cards: { term: string; definition: string }[] };
+  try {
+    generated = await callAIModels(
+      [
+        {
+          role: "system",
+          content: [
+            "You are Studily, a study buddy inside StudyUp.",
+            "Create a study set from the student's topic and notes.",
+            "Return ONLY valid JSON. Use exactly this shape: {\"title\":\"short title\",\"cards\":[{\"term\":\"term\",\"definition\":\"clear short definition\"}]}.",
+            "Use only the supplied topic and notes. Do not add unrelated facts.",
+            `Create about ${count} cards, between 8 and 20. Keep each term under 80 characters and each definition under 220 characters.`,
+            "No markdown, no code fences, no extra text.",
+          ].join("\n"),
+        },
+        {
+          role: "user",
+          content: [
+            `Topic: ${topic || "(use the notes below)"}`,
+            `Notes: ${notes || "(use the topic above)"}`,
+            `Requested card count: ${count}`,
+            `Title: ${requestedTitle || "Choose a short, clear title"}`,
+          ].join("\n"),
+        },
+      ],
+      { temperature: 0.4, maxTokens: 2600, timeoutMs: 18000, parse: parseGeneratedSet },
+    );
+  } catch (error) {
+    console.error("[sets/generate]", error instanceof Error ? error.message : error);
+    return void res.status(503).json({ error: "Studily could not make cards right now. Please try again in a moment, or create cards manually." });
+  }
+
+  const cards = generated.cards.slice(0, count);
+  if (cards.length === 0) return void res.status(503).json({ error: "Studily did not return usable cards. Please try again." });
+  const title = requestedTitle || generated.title || topic || "Study set";
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  try {
+    await db
+      .query("INSERT INTO study_sets (id, user_id, title, subject_id, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, userId, title, subjectId, notes, now, now);
+    for (const card of cards) {
+      await db
+        .query(
+          `INSERT INTO study_cards (id, set_id, user_id, term, definition, box, strength, times_seen, times_correct, last_reviewed_at, starred, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0, NULL, 0, ?, ?)`,
+        )
+        .run(randomUUID(), id, userId, card.term, card.definition, now, now);
+    }
+  } catch (error) {
+    await db.query("DELETE FROM study_cards WHERE set_id = ? AND user_id = ?").run(id, userId);
+    await db.query("DELETE FROM study_sets WHERE id = ? AND user_id = ?").run(id, userId);
+    throw error;
+  }
+  res.status(201).json(await loadStudySet(userId, id));
+});
+
+app.get("/api/sets/:id", requireAuth, async (req, res) => {
+  const detail = await loadStudySet(req.user!.id, paramId(req));
+  if (!detail) return void res.status(404).json({ error: "Study set not found." });
+  res.json(detail);
+});
+
+app.patch("/api/sets/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const id = paramId(req);
+  const current = (await db.query("SELECT * FROM study_sets WHERE id = ? AND user_id = ?").get(id, userId)) as
+    | { id: string; title: string; subject_id: string | null; description: string }
+    | null;
+  if (!current) return void res.status(404).json({ error: "Study set not found." });
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const title = body.title !== undefined ? cleanText(body.title, 120) : current.title;
+  if (!title) return void res.status(400).json({ error: "Give your study set a title." });
+  let subjectId: string | null | undefined = current.subject_id;
+  if (body.subjectId !== undefined) subjectId = await resolveSubject(userId, body.subjectId);
+  if (subjectId === undefined) return void res.status(400).json({ error: "That subject does not exist." });
+  const description = body.description !== undefined ? (typeof body.description === "string" ? body.description.trim().slice(0, 5000) : "") : current.description;
+  await db
+    .query("UPDATE study_sets SET title = ?, subject_id = ?, description = ?, updated_at = ? WHERE id = ? AND user_id = ?")
+    .run(title, subjectId, description, new Date().toISOString(), id, userId);
+  res.json({ set: await getStudySetSummary(userId, id) });
+});
+
+app.delete("/api/sets/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const id = paramId(req);
+  const owned = await getStudySetSummary(userId, id);
+  if (!owned) return void res.status(404).json({ error: "Study set not found." });
+  await db.query("DELETE FROM study_attempts WHERE set_id = ? AND user_id = ?").run(id, userId);
+  await db.query("DELETE FROM study_cards WHERE set_id = ? AND user_id = ?").run(id, userId);
+  await db.query("DELETE FROM study_sets WHERE id = ? AND user_id = ?").run(id, userId);
+  res.json({ ok: true });
+});
+
+app.post("/api/sets/:id/cards", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const setId = paramId(req);
+  const owned = await getStudySetSummary(userId, setId);
+  if (!owned) return void res.status(404).json({ error: "Study set not found." });
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const term = cleanText(body.term, 160);
+  const definition = cleanText(body.definition, 500);
+  if (!term || !definition) return void res.status(400).json({ error: "Add a term and a definition." });
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  await db
+    .query(
+      `INSERT INTO study_cards (id, set_id, user_id, term, definition, box, strength, times_seen, times_correct, last_reviewed_at, starred, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0, NULL, 0, ?, ?)`,
+    )
+    .run(id, setId, userId, term, definition, now, now);
+  await touchStudySet(userId, setId);
+  res.status(201).json(mapStudyCard((await getOwnedCard(userId, id))!));
+});
+
+app.patch("/api/cards/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const current = await getOwnedCard(userId, paramId(req));
+  if (!current) return void res.status(404).json({ error: "Card not found." });
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const term = body.term !== undefined ? cleanText(body.term, 160) : current.term;
+  const definition = body.definition !== undefined ? cleanText(body.definition, 500) : current.definition;
+  if (!term || !definition) return void res.status(400).json({ error: "Add a term and a definition." });
+  const starred = body.starred !== undefined ? Boolean(body.starred) : Boolean(current.starred);
+  await db
+    .query("UPDATE study_cards SET term = ?, definition = ?, starred = ?, updated_at = ? WHERE id = ? AND user_id = ?")
+    .run(term, definition, starred ? 1 : 0, new Date().toISOString(), current.id, userId);
+  await touchStudySet(userId, current.setId);
+  res.json(mapStudyCard((await getOwnedCard(userId, current.id))!));
+});
+
+app.delete("/api/cards/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const current = await getOwnedCard(userId, paramId(req));
+  if (!current) return void res.status(404).json({ error: "Card not found." });
+  await db.query("DELETE FROM study_cards WHERE id = ? AND user_id = ?").run(current.id, userId);
+  await touchStudySet(userId, current.setId);
+  res.json({ ok: true });
+});
+
+app.post("/api/sets/:id/review", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const setId = paramId(req);
+  const owned = await getStudySetSummary(userId, setId);
+  if (!owned) return void res.status(404).json({ error: "Study set not found." });
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const cardId = typeof body.cardId === "string" ? body.cardId : "";
+  const card = (await db.query(`${CARD_SELECT} WHERE id = ? AND set_id = ? AND user_id = ?`).get(cardId, setId, userId)) as StudyCardRow | null;
+  if (!card) return void res.status(404).json({ error: "Card not found in this set." });
+  const seenOnly = body.seenOnly === true;
+  if (!seenOnly && typeof body.correct !== "boolean") return void res.status(400).json({ error: "Tell StudyUp if the answer was correct." });
+  const now = new Date().toISOString();
+  if (seenOnly) {
+    await db.query("UPDATE study_cards SET times_seen = times_seen + 1, last_reviewed_at = ?, updated_at = ? WHERE id = ? AND user_id = ?").run(now, now, card.id, userId);
+  } else {
+    const correct = body.correct === true;
+    const box = correct ? Math.min(5, Number(card.box) + 1) : 1;
+    const strength = correct ? Math.min(5, Math.max(Number(card.strength) + 1, box - 1)) : Math.max(0, Number(card.strength) - 1);
+    await db
+      .query(
+        `UPDATE study_cards SET box = ?, strength = ?, times_seen = times_seen + 1, times_correct = times_correct + ?, last_reviewed_at = ?, updated_at = ?
+         WHERE id = ? AND user_id = ?`,
+      )
+      .run(box, strength, correct ? 1 : 0, now, now, card.id, userId);
+  }
+  res.json({ card: mapStudyCard((await getOwnedCard(userId, card.id))!) });
+});
+
+app.post("/api/sets/:id/attempts", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const setId = paramId(req);
+  const owned = await getStudySetSummary(userId, setId);
+  if (!owned) return void res.status(404).json({ error: "Study set not found." });
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const mode = typeof body.mode === "string" && ["learn", "test", "match"].includes(body.mode) ? body.mode : null;
+  const score = intInRange(body.score, 0, 1000);
+  const total = intInRange(body.total, 1, 1000);
+  if (!mode || score === null || total === null || score > total) {
+    return void res.status(400).json({ error: "The attempt result is not valid." });
+  }
+  const attempt = { id: randomUUID(), setId, mode, score, total, createdAt: new Date().toISOString() };
+  await db
+    .query("INSERT INTO study_attempts (id, set_id, user_id, mode, score, total, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(attempt.id, setId, userId, mode, score, total, attempt.createdAt);
+  await touchStudySet(userId, setId);
+  res.status(201).json({ attempt });
 });
 
 /* ------------------------------------------------------------------ */

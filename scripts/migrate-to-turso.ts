@@ -37,6 +37,9 @@ const TABLES: { name: string; key: string; orderBy: string }[] = [
   { name: "tasks", key: "id", orderBy: "created_at" },
   { name: "study_sessions", key: "id", orderBy: "created_at" },
   { name: "assistant_messages", key: "id", orderBy: "created_at" },
+  { name: "study_sets", key: "id", orderBy: "created_at" },
+  { name: "study_cards", key: "id", orderBy: "created_at" },
+  { name: "study_attempts", key: "id", orderBy: "created_at" },
 ];
 
 const local = new Database(sourcePath);
