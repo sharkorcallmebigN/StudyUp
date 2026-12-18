@@ -198,7 +198,7 @@ export default function TestMode({ setId, cards, onProgress, onBack }: Props) {
                       : "border-line bg-raised/45 text-ink hover:border-accent/45 hover:bg-raised/80 active:scale-[0.99]",
                   )}
                 >
-                  <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-lg text-xs font-bold", selected ? "bg-accent text-white" : "bg-accent/10 text-accent")}>
+                  <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-lg text-xs font-bold", selected ? "bg-accent text-[#1a1300]" : "bg-accent/10 text-accent")}>
                     {String.fromCharCode(65 + optionIndex)}
                   </span>
                   <span className="flex-1">{option}</span>

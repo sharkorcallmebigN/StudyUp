@@ -2,7 +2,7 @@ import { addDays, format, parseISO, startOfWeek } from "date-fns";
 import type { CalendarEvent, EventType, SessionMode, StudySession, Subject, Task, TaskType } from "./types";
 
 export const PALETTE = [
-  "#7a5cf5",
+  "#FFC233",
   "#5aa7ff",
   "#2fd68a",
   "#f5b84b",
@@ -36,7 +36,7 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
 };
 
 export const EVENT_COLORS: Record<EventType, string> = {
-  exam: "#7a5cf5",
+  exam: "#FFC233",
   study: "#5aa7ff",
   deadline: "#fb7185",
   other: "#94a3b8",
@@ -238,7 +238,7 @@ export function eventEndTime(event: Pick<CalendarEvent, "type" | "date" | "start
 }
 
 export function sessionAccent(mode: SessionMode) {
-  if (mode === "pomodoro") return "#7a5cf5";
+  if (mode === "pomodoro") return "#FFC233";
   if (mode === "scheduled") return "#5aa7ff";
   return "#2fd68a";
 }

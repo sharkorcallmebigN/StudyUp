@@ -227,7 +227,7 @@ export default function TimerPage() {
     timer.mode === "pomodoro"
       ? Math.min(100, percent(elapsedMs, targetMs))
       : Math.min(100, percent(currentDayMs, dailyGoalMs));
-  const ringColor = timer.mode === "pomodoro" ? (isBreak ? "#2fd68a" : "#7a5cf5") : "#7a5cf5";
+  const ringColor = timer.mode === "pomodoro" ? (isBreak ? "#2fd68a" : "#FFC233") : "#FFC233";
   const ringSublabel =
     timer.mode === "pomodoro"
       ? `${isBreak ? "Break" : "Focus"} · ${isBreak ? timer.breakMinutes : timer.focusMinutes} min`

@@ -88,7 +88,7 @@ export function StudilyAvatar({
   return (
     <span
       className={cn(
-        "inline-grid shrink-0 place-items-center rounded-2xl border border-[#efc86f]/70 bg-gradient-to-br from-[#fff7dd] via-[#ffecb0] to-[#ffd8b2] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_8px_20px_-12px_rgba(180,120,20,0.55)]",
+        "inline-grid shrink-0 place-items-center rounded-2xl border border-[#FFC233]/60 bg-gradient-to-br from-[#fff7dd] via-[#FFD87A] to-[#FFC233] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_8px_20px_-12px_rgba(255,194,51,0.55)]",
         className,
       )}
       style={{ width: size, height: size }}

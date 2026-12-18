@@ -311,10 +311,10 @@ export default function Dashboard() {
                   <CartesianGrid vertical={false} stroke="rgba(148,156,174,0.16)" strokeDasharray="4 6" />
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#8f97ab", fontSize: 12 }} dy={8} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fill: "#8f97ab", fontSize: 11 }} tickFormatter={(value: number) => formatHours(value)} width={50} />
-                  <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(122,92,245,0.08)", radius: 10 }} />
+                  <Tooltip content={<ActivityTooltip />} cursor={{ fill: "rgba(255,194,51,0.08)", radius: 10 }} />
                   <Bar dataKey="seconds" radius={[7, 7, 3, 3]} maxBarSize={40} isAnimationActive={!reduced} animationDuration={750} animationEasing="ease-out">
                     {weekData.map((entry) => (
-                      <Cell key={entry.key} fill={entry.isToday ? "url(#todayBar)" : "rgba(122,92,245,0.34)"} />
+                      <Cell key={entry.key} fill={entry.isToday ? "url(#todayBar)" : "rgba(255,194,51,0.34)"} />
                     ))}
                   </Bar>
                 </BarChart>

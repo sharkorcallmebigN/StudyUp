@@ -126,7 +126,7 @@ export default function GoalsPage() {
       title: "First Step",
       description: "Complete your first tracked study session.",
       icon: Sparkles,
-      color: "#7a5cf5",
+      color: "#FFC233",
       progress: sessions.length,
       progressLabel: `${sessions.length} / 1 session`,
       unlocked: sessions.length >= 1,
@@ -146,7 +146,7 @@ export default function GoalsPage() {
       title: "Fifty Hours Deep",
       description: "Reach 50 total hours across all subjects.",
       icon: TrendingUp,
-      color: "#7a5cf5",
+      color: "#FFC233",
       progress: totalSeconds / 180000,
       progressLabel: `${formatHours(totalSeconds)} / 50h`,
       unlocked: totalSeconds >= 180000,
@@ -186,7 +186,7 @@ export default function GoalsPage() {
       title: "Unbroken",
       description: "Reach a 30-day study streak.",
       icon: Award,
-      color: "#7a5cf5",
+      color: "#FFC233",
       progress: streaks.longest / 30,
       progressLabel: `${streaks.longest} / 30 day streak`,
       unlocked: streaks.longest >= 30,
@@ -216,7 +216,7 @@ export default function GoalsPage() {
       title: "Goal Keeper",
       description: "Reach your daily study goal on five different days.",
       icon: Target,
-      color: "#7a5cf5",
+      color: "#FFC233",
       progress: goalDays / 5,
       progressLabel: `${goalDays} / 5 days at goal`,
       unlocked: goalDays >= 5,
@@ -236,7 +236,7 @@ export default function GoalsPage() {
   const unlockedUnlockedRef = useCountUp(unlockedCount, { decimals: 0, duration: 0.8 });
 
   const goalCards: { label: string; hint: string; seconds: number; target: number; color: string; icon: ReactNode }[] = [
-    { label: "Daily goal", hint: "Today's focus target", seconds: todaySeconds, target: dailyGoalSeconds, color: "#7a5cf5", icon: <Clock size={18} /> },
+    { label: "Daily goal", hint: "Today's focus target", seconds: todaySeconds, target: dailyGoalSeconds, color: "#FFC233", icon: <Clock size={18} /> },
     { label: "Weekly goal", hint: "Monday to Sunday", seconds: weekSeconds, target: weeklyGoalSeconds, color: "#5aa7ff", icon: <CalendarCheck size={18} /> },
     { label: "Monthly goal", hint: "This calendar month", seconds: monthSeconds, target: monthlyGoalSeconds, color: "#2fd68a", icon: <TrendingUp size={18} /> },
   ];

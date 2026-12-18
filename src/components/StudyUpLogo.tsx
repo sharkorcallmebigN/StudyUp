@@ -52,7 +52,7 @@ export function StudyUpBadge({
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      <StudyUpMark className="h-[74%] w-[74%] text-[#a18afb]" />
+      <StudyUpMark className="h-[74%] w-[74%] text-[#FFC233]" />
     </span>
   );
 }

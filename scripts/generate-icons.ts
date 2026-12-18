@@ -8,7 +8,7 @@ const PUBLIC_DIR = path.join(ROOT, "public");
 mkdirSync(ICONS_DIR, { recursive: true });
 
 const BADGE_BG = "#131627";
-const MARK_COLOR = "#a18afb";
+const MARK_COLOR = "#FFC233";
 // Open book + upward arrow. Bounds: x 5..59, y 4..58 (54 x 54 units).
 const MARK_PATH = "M32 4L52 26H42V37H22V26H12L32 4ZM5 39L27 45V58L5 52V39ZM59 39L37 45V58L59 52V39Z";
 

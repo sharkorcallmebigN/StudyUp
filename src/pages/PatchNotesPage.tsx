@@ -33,7 +33,7 @@ export default function PatchNotesPage({ publicView = false }: { publicView?: bo
               <span
                 className={cn(
                   "absolute -left-[35px] top-5 h-3.5 w-3.5 rounded-full border-2 border-canvas sm:-left-[43px]",
-                  current ? "bg-accent shadow-[0_0_0_4px_rgba(122,92,245,0.18)]" : "bg-muted/50",
+                  current ? "bg-accent shadow-[0_0_0_4px_rgba(255,194,51,0.18)]" : "bg-muted/50",
                 )}
                 aria-hidden="true"
               />

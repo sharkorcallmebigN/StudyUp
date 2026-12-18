@@ -360,7 +360,7 @@ export default function SetDetailPage() {
               <span
                 className={cn(
                   "grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors",
-                  active ? "bg-accent text-white" : "bg-accent/10 text-accent",
+                  active ? "bg-accent text-[#1a1300]" : "bg-accent/10 text-accent",
                 )}
               >
                 <item.icon size={19} />

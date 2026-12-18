@@ -232,7 +232,7 @@ export default function AssistantPage() {
                 <InlineError message={loadError} onRetry={() => void loadHistory()} />
               ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center px-2 text-center">
-                  <div className="relative mb-1 grid h-24 w-24 place-items-center rounded-[2rem] border border-[#efc86f]/60 bg-gradient-to-br from-[#fff7dd] via-[#ffecb0] to-[#ffd8b2] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_30px_-18px_rgba(180,120,20,0.6)]">
+                  <div className="relative mb-1 grid h-24 w-24 place-items-center rounded-[2rem] border border-[#FFC233]/60 bg-gradient-to-br from-[#fff7dd] via-[#FFD87A] to-[#FFC233] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_30px_-18px_rgba(255,194,51,0.6)]">
                     <Studily size={92} title="Studily, your study buddy" />
                   </div>
                   <p className="mt-4 text-sm font-medium text-accentSoft">{todaySummary}</p>
@@ -265,7 +265,7 @@ export default function AssistantPage() {
                   {messages.map((message) =>
                     message.role === "user" ? (
                       <div key={message.id} className="flex justify-end">
-                        <div className="max-w-[88%] rounded-2xl rounded-br-md bg-accent px-4 py-3 text-sm leading-relaxed text-white shadow-[0_10px_28px_-16px_rgba(122,92,245,0.9)] sm:max-w-[80%]">
+                        <div className="max-w-[88%] rounded-2xl rounded-br-md bg-gradient-to-r from-[#FFE066] via-[#FFC233] to-[#FF9F1C] px-4 py-3 text-sm leading-relaxed text-[#1a1300] shadow-[0_10px_28px_-16px_rgba(255,194,51,0.9)] sm:max-w-[80%]">
                           <p className="whitespace-pre-wrap break-words">{message.content}</p>
                         </div>
                       </div>
@@ -345,7 +345,7 @@ export default function AssistantPage() {
                 />
                 <button
                   type="submit"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-white shadow-[0_8px_20px_-10px_rgba(122,92,245,0.9)] transition duration-200 hover:bg-[#7c6df0] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-r from-[#FFE066] via-[#FFC233] to-[#FF9F1C] text-[#1a1300] shadow-[0_8px_20px_-10px_rgba(255,194,51,0.9)] transition duration-200 hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100"
                   disabled={sending || !input.trim() || loading || Boolean(loadError)}
                   aria-label="Send message"
                 >

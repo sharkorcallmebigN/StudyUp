@@ -273,7 +273,7 @@ export default function CalendarPage() {
                     <span
                       className={cn(
                         "grid h-6 w-6 place-items-center rounded-full text-xs font-semibold transition-colors",
-                        isToday ? "bg-accent text-white shadow-[0_4px_12px_-4px_rgba(122,92,245,0.9)]" : inMonth ? "text-ink" : "text-muted/60",
+                        isToday ? "bg-accent text-[#1a1300] shadow-[0_4px_12px_-4px_rgba(255,194,51,0.9)]" : inMonth ? "text-ink" : "text-muted/60",
                       )}
                     >
                       {format(date, "d")}

@@ -4,12 +4,12 @@
 
 :root {
   color-scheme: light;
-  --canvas: 247 248 253;
-  --panel: 255 255 255;
-  --raised: 241 243 252;
-  --line: 219 224 242;
-  --ink: 19 22 37;
-  --muted: 90 101 128;
+  --canvas: 252 248 238;
+  --panel: 255 252 245;
+  --raised: 248 242 228;
+  --line: 228 216 188;
+  --ink: 28 22 10;
+  --muted: 112 96 64;
 }
 
 .dark {
@@ -54,7 +54,7 @@
   }
 
   ::selection {
-    background: rgb(122 92 245 / 0.34);
+    background: rgb(255 194 51 / 0.34);
   }
 
   * {
@@ -82,7 +82,7 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-12px_rgba(122,92,245,0.95)] transition duration-200 hover:bg-[#6a4de8] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FFE066] via-[#FFC233] to-[#FF9F1C] px-4 py-2.5 text-sm font-semibold text-[#1a1300] shadow-[0_10px_28px_-12px_rgba(255,194,51,0.9)] transition duration-200 hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   }
 
   .btn-secondary {
@@ -160,14 +160,14 @@
 .app-ambient::before {
   top: -18rem;
   right: -10rem;
-  background: #7a5cf5;
+  background: #FFC233;
 }
 
 .app-ambient::after {
   bottom: -24rem;
   left: 12rem;
-  background: #3f8cff;
-  opacity: 0.1;
+  background: #8B5CF6;
+  opacity: 0.12;
 }
 
 .dark .app-ambient::before {
@@ -212,7 +212,7 @@
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  color: #7a5cf5;
+  color: #FFC233;
 }
 
 .book-decor .book-decor-item {
@@ -281,8 +281,8 @@
   outline: none;
 }
 
-.recharts-surface:focus-visible {
-  outline: 2px solid rgb(122 92 245 / 0.7);
+  .recharts-surface:focus-visible {
+  outline: 2px solid rgb(255 194 51 / 0.7);
   outline-offset: 2px;
   border-radius: 12px;
 }

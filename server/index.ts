@@ -397,7 +397,7 @@ app.post("/api/subjects", requireAuth, async (req, res) => {
   const userId = req.user!.id;
   const body = (req.body ?? {}) as Record<string, unknown>;
   const name = cleanText(body.name, 60);
-  const color = typeof body.color === "string" && HEX_RE.test(body.color) ? body.color : "#7a5cf5";
+  const color = typeof body.color === "string" && HEX_RE.test(body.color) ? body.color : "#FFC233";
   const goal = body.weeklyGoalMinutes !== undefined ? intInRange(body.weeklyGoalMinutes, 1, 10080) : 180;
   if (!name) return void res.status(400).json({ error: "Subject name is required." });
   if (goal === null) return void res.status(400).json({ error: "Subject goal must be between 1 minute and 168 hours." });

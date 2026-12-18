@@ -64,7 +64,7 @@ export function Spinner({ size = 16, className }: { size?: number; className?: s
 
 export function ProgressBar({
   value,
-  color = "#7a5cf5",
+  color = "#FFC233",
   className,
   height = 8,
   label,
@@ -115,7 +115,7 @@ export function ProgressRing({
   value,
   size = 132,
   stroke = 10,
-  color = "#7a5cf5",
+  color = "#FFC233",
   trackClassName = "text-line/70",
   label,
   sublabel,

@@ -209,16 +209,16 @@ export default function AnalyticsPage() {
     if (isFuture) return "rgba(148,156,174,0.08)";
     if (seconds <= 0) return "rgba(148,156,174,0.16)";
     const ratio = seconds / Math.max(1, goalDaily);
-    if (ratio < 0.5) return "rgba(122,92,245,0.34)";
-    if (ratio < 1) return "rgba(122,92,245,0.58)";
-    if (ratio <= 1.5) return "rgba(122,92,245,0.82)";
-    return "#7a5cf5";
+    if (ratio < 0.5) return "rgba(255,194,51,0.34)";
+    if (ratio < 1) return "rgba(255,194,51,0.58)";
+    if (ratio <= 1.5) return "rgba(255,194,51,0.82)";
+    return "#FFC233";
   };
 
   const attempts = tasks.length + sessions.length + completedTasks;
 
   const goalCards = [
-    { label: "Daily goal", seconds: todaySeconds, target: goalDaily, color: "#7a5cf5" },
+    { label: "Daily goal", seconds: todaySeconds, target: goalDaily, color: "#FFC233" },
     { label: "Weekly goal", seconds: weekSeconds, target: goalWeekly, color: "#5aa7ff" },
     { label: "Monthly goal", seconds: monthSeconds, target: goalMonthly, color: "#2fd68a" },
   ];
@@ -350,8 +350,8 @@ export default function AnalyticsPage() {
               <AreaChart data={chartData} margin={{ top: 8, right: 6, left: -16, bottom: 0 }}>
                 <defs>
                   <linearGradient id="analyticsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#7a5cf5" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#7a5cf5" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="#FFC233" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="#FFC233" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="rgba(148,156,174,0.16)" strokeDasharray="4 6" />
@@ -371,11 +371,11 @@ export default function AnalyticsPage() {
                   tickFormatter={(value: number) => formatHours(value)}
                   width={50}
                 />
-                <Tooltip content={<ChartTooltip />} cursor={{ stroke: "rgba(122,92,245,0.4)", strokeWidth: 1, strokeDasharray: "4 4" }} />
+                <Tooltip content={<ChartTooltip />} cursor={{ stroke: "rgba(255,194,51,0.4)", strokeWidth: 1, strokeDasharray: "4 4" }} />
                 <Area
                   type="monotone"
                   dataKey="seconds"
-                  stroke="#7a5cf5"
+                  stroke="#FFC233"
                   strokeWidth={2.5}
                   fill="url(#analyticsFill)"
                   dot={false}
@@ -471,7 +471,7 @@ export default function AnalyticsPage() {
                       </span>
                       <span className="text-xs font-semibold text-ink">{day.seconds > 0 ? formatDuration(day.seconds) : "—"}</span>
                     </div>
-                    <ProgressBar value={bestWeekdaySeconds > 0 ? (day.seconds / bestWeekdaySeconds) * 100 : 0} color={index === 0 ? "#7a5cf5" : "rgba(122,92,245,0.45)"} height={7} label={`${day.label} average`} />
+                    <ProgressBar value={bestWeekdaySeconds > 0 ? (day.seconds / bestWeekdaySeconds) * 100 : 0} color={index === 0 ? "#FFC233" : "rgba(255,194,51,0.45)"} height={7} label={`${day.label} average`} />
                   </li>
                 ))}
               </ul>
@@ -527,7 +527,7 @@ export default function AnalyticsPage() {
                 <span
                   key={index}
                   className="h-3 w-3 rounded-[4px]"
-                  style={{ backgroundColor: index === 0 ? "rgba(148,156,174,0.16)" : `rgba(122,92,245,${ratio})` }}
+                  style={{ backgroundColor: index === 0 ? "rgba(148,156,174,0.16)" : `rgba(255,194,51,${ratio})` }}
                 />
               ))}
               More

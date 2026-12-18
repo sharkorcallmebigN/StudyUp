@@ -99,7 +99,7 @@ export default function SetsPage() {
           <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
           <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-sky/10 blur-3xl" aria-hidden="true" />
           <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
-            <div className="relative grid h-28 w-28 place-items-center rounded-[2rem] border border-[#efc86f]/60 bg-gradient-to-br from-[#fff7dd] via-[#ffecb0] to-[#ffd8b2] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_30px_-18px_rgba(180,120,20,0.6)]">
+            <div className="relative grid h-28 w-28 place-items-center rounded-[2rem] border border-[#FFC233]/60 bg-gradient-to-br from-[#fff7dd] via-[#FFD87A] to-[#FFC233] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_30px_-18px_rgba(255,194,51,0.6)]">
               <Studily size={108} title="Studily, your study buddy" />
             </div>
             <p className="eyebrow mt-5 text-accentSoft">Your first study set</p>
