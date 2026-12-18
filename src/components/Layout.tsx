@@ -162,7 +162,7 @@ export default function Layout() {
         </button>
         <Logo />
         <div className="flex items-center gap-1">
-          <InstallApp compact />
+          <InstallApp variant="compact" />
           <button
             type="button"
             className="icon-btn -mr-2"

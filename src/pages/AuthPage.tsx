@@ -3,6 +3,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Moon, ShieldCheck, Sparkles, Sun,
 import { useApp } from "../context/AppContext";
 import { Logo, Spinner } from "../components/UI";
 import BookDecor from "../components/BookDecor";
+import InstallApp from "../components/InstallApp";
 import { cn } from "../lib/utils";
 
 const FEATURES = [
@@ -112,15 +113,18 @@ export default function AuthPage() {
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-5 sm:px-6 lg:px-8">
         <header className="flex items-center justify-between">
           <Logo />
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-          >
-            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-            <span className="hidden sm:inline">{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <InstallApp variant="header" />
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              <span className="hidden sm:inline">{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+            </button>
+          </div>
         </header>
 
         <div className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14 lg:py-12">
