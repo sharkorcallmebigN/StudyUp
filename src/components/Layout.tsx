@@ -7,13 +7,14 @@ import {
   CheckSquare,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Moon,
-  Sparkles,
   Sun,
   Target,
   Timer,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { cn, initials } from "../lib/utils";
@@ -21,8 +22,10 @@ import { Logo, ToastIcon } from "./UI";
 import InstallApp from "./InstallApp";
 import BookDecor from "./BookDecor";
 import PageTransition from "./PageTransition";
+import Studily from "./Studily";
+import { VERSION_LABEL } from "../data/patchNotes";
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { to: string; label: string; icon: LucideIcon; end?: boolean; studily?: boolean }[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/timer", label: "Study Timer", icon: Timer },
   { to: "/subjects", label: "Subjects", icon: BookOpen },
@@ -30,7 +33,8 @@ const NAV_ITEMS = [
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/assistant", label: "AI Coach", icon: Sparkles },
+  { to: "/assistant", label: "Studily", icon: Megaphone, studily: true },
+  { to: "/whats-new", label: "What's new", icon: Megaphone },
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -77,12 +81,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     isActive ? "opacity-100 scale-y-100" : "opacity-0 scale-y-0",
                   )}
                 />
-                <item.icon size={18} className={cn("shrink-0 transition-colors", isActive ? "text-accent" : "text-muted group-hover:text-ink")} />
+                {item.studily ? (
+                  <Studily size={20} className="shrink-0" />
+                ) : (
+                  <item.icon size={18} className={cn("shrink-0 transition-colors", isActive ? "text-accent" : "text-muted group-hover:text-ink")} />
+                )}
                 <span className="flex-1">{item.label}</span>
                 {item.to === "/assistant" && (
                   <span
                     className={cn("h-1.5 w-1.5 rounded-full", ai.configured ? "bg-good" : "bg-muted/50")}
-                    title={ai.configured ? "AI provider connected" : "Built-in coach mode"}
+                    title={ai.configured ? "Studily AI is connected" : "Studily built-in guide"}
                   />
                 )}
               </>
@@ -116,6 +124,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             <LogOut size={16} />
           </button>
         </div>
+
+        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-muted/60">StudyUp · {VERSION_LABEL}</p>
       </div>
     </div>
   );

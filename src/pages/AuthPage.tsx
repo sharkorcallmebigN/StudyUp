@@ -1,15 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Moon, ShieldCheck, Sparkles, Sun, Timer, TrendingUp } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Megaphone, Moon, ShieldCheck, Sparkles, Sun, Timer, TrendingUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Logo, Spinner } from "../components/UI";
 import BookDecor from "../components/BookDecor";
 import InstallApp from "../components/InstallApp";
+import Studily from "../components/Studily";
+import { VERSION_LABEL } from "../data/patchNotes";
 import { cn } from "../lib/utils";
 
 const FEATURES = [
   { icon: Timer, title: "Focus that counts", text: "A stopwatch and Pomodoro timer that save every session to the right subject." },
   { icon: TrendingUp, title: "Progress you can see", text: "Study streaks, goal progress, and clear charts built from your real sessions." },
-  { icon: Sparkles, title: "A coach that knows your data", text: "Ask the AI assistant what to study next, or ask for a plan for the week." },
+  { icon: Sparkles, title: "Studily, your study buddy", text: "Ask Studily what to study next, or ask for a plan for the week." },
 ];
 
 function AuthPreview() {
@@ -48,7 +51,7 @@ function AuthPreview() {
         </div>
         <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3.5">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/10">
-            <Sparkles size={15} className="text-[#c2b8ff]" />
+            <Studily size={24} />
           </span>
           <div className="flex-1 space-y-2">
             <div className="h-2 w-full rounded-full bg-white/20" />
@@ -284,6 +287,14 @@ export default function AuthPage() {
             </p>
           </section>
         </div>
+
+        <footer className="flex flex-col items-center justify-between gap-2 border-t border-line/60 pt-4 text-xs text-muted sm:flex-row">
+          <span>StudyUp · {VERSION_LABEL}</span>
+          <Link to="/whats-new" className="inline-flex items-center gap-1.5 font-medium text-muted transition hover:text-ink">
+            <Megaphone size={13} className="text-accentSoft" aria-hidden="true" />
+            What&apos;s new
+          </Link>
+        </footer>
       </div>
     </div>
   );

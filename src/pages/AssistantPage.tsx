@@ -15,6 +15,7 @@ import {
 import { useApp } from "../context/AppContext";
 import { api } from "../lib/api";
 import { ConfirmDialog, InlineError, PageHeader, SimpleMarkdown, Spinner } from "../components/UI";
+import { Studily, StudilyAvatar } from "../components/Studily";
 import { usePageMotion, useReducedMotion } from "../lib/motion";
 import { cn, greeting } from "../lib/utils";
 import type { AIStatus, AssistantMessage } from "../lib/types";
@@ -108,7 +109,7 @@ export default function AssistantPage() {
     } catch (err) {
       setMessages((prev) => prev.filter((message) => message.id !== tempId));
       setInput(clean);
-      setError(err instanceof Error ? err.message : "The coach could not answer. Please try again.");
+      setError(err instanceof Error ? err.message : "Studily could not answer. Please try again.");
       requestAnimationFrame(autoGrow);
     } finally {
       setSending(false);
@@ -149,9 +150,10 @@ export default function AssistantPage() {
   return (
     <div ref={scope} className="space-y-5">
       <PageHeader
-        title="AI study coach"
-        eyebrow="Your assistant"
-        subtitle="Ask for a study plan, a progress check, or help getting unstuck. The coach uses your real StudyUp data, never made-up numbers."
+        leading={<StudilyAvatar size={56} className="shrink-0" />}
+        title="Studily"
+        eyebrow="Your study buddy"
+        subtitle="Ask Studily for a study plan, a progress check, or help getting unstuck. Studily uses your real StudyUp data, never made-up numbers."
         actions={
           messages.length > 0 ? (
             <button type="button" className="btn-secondary" onClick={() => setClearOpen(true)} disabled={sending}>
@@ -167,14 +169,12 @@ export default function AssistantPage() {
         <section className="card flex min-w-0 flex-col overflow-hidden xl:col-span-2" data-motion="item">
           <div className="flex flex-col gap-2 border-b border-line/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-accent to-sky text-white">
-                <Sparkles size={18} />
-              </span>
+              <StudilyAvatar size={40} className="shrink-0" />
               <div>
-                <h2 className="text-sm font-semibold text-ink">StudyUp Coach</h2>
+                <h2 className="text-sm font-semibold text-ink">Studily</h2>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                   <span className={cn("h-1.5 w-1.5 rounded-full", effectiveStatus.configured ? "bg-good" : "bg-warn")} />
-                  {effectiveStatus.configured ? `AI connected · ${effectiveStatus.model}` : "Built-in study coach"}
+                  {effectiveStatus.configured ? `AI ready · ${effectiveStatus.model}` : "Built-in study guide"}
                 </p>
               </div>
             </div>
@@ -188,7 +188,7 @@ export default function AssistantPage() {
             <div className="flex items-start gap-2.5 border-b border-line/60 bg-accent/[0.06] px-5 py-3 text-xs leading-relaxed text-muted">
               <Info size={15} className="mt-0.5 shrink-0 text-accentSoft" />
               <p>
-                No AI provider key is set on the server, so the built-in study coach answers from your real stats and tasks. Add{" "}
+                No AI key is set on the server, so Studily answers from the built-in study guide using your real stats and tasks. Add{" "}
                 <code className="rounded bg-raised px-1 py-0.5 font-mono text-[11px] text-ink">AI_API_KEY</code> to the server environment to turn on full AI answers.
               </p>
             </div>
@@ -220,13 +220,13 @@ export default function AssistantPage() {
                 <InlineError message={loadError} onRetry={() => void loadHistory()} />
               ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center px-2 text-center">
-                  <span className="relative grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-accent/20 to-sky/10 text-accent">
-                    <Sparkles size={26} />
-                  </span>
+                  <div className="relative mb-1 grid h-24 w-24 place-items-center rounded-[2rem] border border-[#efc86f]/60 bg-gradient-to-br from-[#fff7dd] via-[#ffecb0] to-[#ffd8b2] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_30px_-18px_rgba(180,120,20,0.6)]">
+                    <Studily size={92} title="Studily, your study buddy" />
+                  </div>
                   <p className="mt-4 text-sm font-medium text-accentSoft">{todaySummary}</p>
-                  <h3 className="mt-1 text-xl font-bold tracking-tight text-ink">What can I help you figure out?</h3>
+                  <h3 className="mt-1 text-xl font-bold tracking-tight text-ink">What should we study first?</h3>
                   <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
-                    I can turn your tasks, deadlines, goals, and study history into a clear next step. Pick a question to start, or write your own.
+                    I&apos;m Studily, your study buddy. I can turn your tasks, deadlines, goals, and study history into a clear next step. Pick a question to start, or write your own.
                   </p>
                   <div className="mt-6 grid w-full max-w-xl gap-2.5 sm:grid-cols-2">
                     {SUGGESTIONS.map((suggestion) => (
@@ -259,20 +259,18 @@ export default function AssistantPage() {
                       </div>
                     ) : (
                       <div key={message.id} className="flex items-start gap-3">
-                        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-sky text-white">
-                          <Sparkles size={16} />
-                        </span>
+                        <StudilyAvatar size={36} className="mt-0.5" />
                         <div className="min-w-0 max-w-[92%] flex-1">
                           <div className="rounded-2xl rounded-tl-md border border-line/80 bg-raised/45 px-4 py-3.5">
                             <SimpleMarkdown content={message.content} />
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-2 px-1 text-[11px] text-muted">
-                            <span>StudyUp Coach</span>
+                            <span>Studily</span>
                             {modes[message.id] === "ai" && (
                               <span className="rounded-full bg-good/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-good">AI</span>
                             )}
                             {modes[message.id] === "coach" && (
-                              <span className="rounded-full bg-raised px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">Built-in coach</span>
+                              <span className="rounded-full bg-raised px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">Built-in guide</span>
                             )}
                             {message.content.length > 0 && <span className="text-muted/60">·</span>}
                             <span>Check important details before you rely on them.</span>
@@ -283,17 +281,15 @@ export default function AssistantPage() {
                   )}
 
                   {sending && (
-                    <div className="flex items-start gap-3" role="status" aria-label="StudyUp Coach is thinking">
-                      <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-sky text-white">
-                        <Sparkles size={16} />
-                      </span>
+                    <div className="flex items-start gap-3" role="status" aria-label="Studily is thinking">
+                      <StudilyAvatar size={36} className="mt-0.5" />
                       <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-line/80 bg-raised/45 px-4 py-3.5 text-sm text-muted">
                         <span className="flex gap-1" aria-hidden="true">
                           <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.3s]" />
                           <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.15s]" />
                           <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent" />
                         </span>
-                        Thinking through your data…
+                        Studily is thinking through your data…
                       </div>
                     </div>
                   )}
@@ -318,14 +314,14 @@ export default function AssistantPage() {
             <form onSubmit={handleSubmit} className="border-t border-line/70 bg-panel/80 p-3.5 sm:p-4">
               <div className="flex items-end gap-2 rounded-2xl border border-line bg-raised/60 p-2 transition focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/15">
                 <label htmlFor="coach-message" className="sr-only">
-                  Message your study coach
+                  Message Studily
                 </label>
                 <textarea
                   id="coach-message"
                   ref={textareaRef}
                   rows={1}
                   className="max-h-[140px] min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-relaxed text-ink outline-none placeholder:text-muted/55 disabled:opacity-60"
-                  placeholder={sending ? "Waiting for the coach…" : "Ask about your plan, progress, or next study block…"}
+                  placeholder={sending ? "Studily is writing…" : "Ask Studily about your plan, progress, or next study block…"}
                   value={input}
                   onChange={(event) => {
                     setInput(event.target.value);
@@ -360,9 +356,9 @@ export default function AssistantPage() {
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/10 text-accent">
                 <Info size={17} />
               </span>
-              <h2 className="section-title">What the coach can see</h2>
+              <h2 className="section-title">What Studily can see</h2>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-muted">Only your own StudyUp data is shared with the coach. It never sees other students or your password.</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted">Only your own StudyUp data is shared with Studily. Studily never sees other students or your password.</p>
             <ul className="mt-4 space-y-3 text-sm">
               {[
                 { icon: Clock, label: "Study time today, this week, and this month" },
@@ -384,7 +380,7 @@ export default function AssistantPage() {
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky/10 text-sky">
                 <Lightbulb size={17} />
               </span>
-              <h2 className="section-title">Try asking</h2>
+              <h2 className="section-title">Try asking Studily</h2>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {PROMPT_SUGGESTIONS.map((prompt) => (
@@ -417,7 +413,7 @@ export default function AssistantPage() {
         onClose={() => setClearOpen(false)}
         onConfirm={handleClear}
         title="Clear chat history?"
-        message="All messages with StudyUp Coach will be removed from your account. Your study data, tasks, and calendar stay exactly as they are."
+        message="All messages with Studily will be removed from your account. Your study data, tasks, and calendar stay exactly as they are."
         confirmLabel="Clear chat"
         busyLabel="Clearing…"
       />

@@ -13,12 +13,12 @@ import {
   GraduationCap,
   Play,
   Plus,
-  Sparkles,
   Timer,
   TrendingUp,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { EmptyState, ProgressBar, ProgressRing } from "../components/UI";
+import { StudilyAvatar } from "../components/Studily";
 import { useCountUp, usePageMotion, useReducedMotion } from "../lib/motion";
 import {
   EVENT_TYPE_LABEL,
@@ -156,7 +156,7 @@ export default function Dashboard() {
     nudgeText = todaySeconds > 0 ? "You have already started. One more focused block could close the gap." : "Pick one subject and begin with a short block. Progress counts even when it is small.";
   } else {
     nudgeTitle = "Daily goal complete";
-    nudgeText = "Protect your streak with a short review later, or plan tomorrow's first block now.";
+    nudgeText = "Protect your streak with a short review later, or ask Studily for a plan for tomorrow.";
   }
 
   const firstName = user?.name.split(" ")[0] ?? "there";
@@ -434,16 +434,17 @@ export default function Dashboard() {
           <article className="relative flex-1 overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent/15 via-panel to-panel p-5 shadow-card sm:p-6" data-motion="item">
             <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
             <div className="relative">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accentSoft">
-                  <Sparkles size={17} />
-                </span>
-                <p className="eyebrow text-accentSoft">Coach&apos;s nudge</p>
+              <div className="flex items-center gap-3">
+                <StudilyAvatar size={46} />
+                <div>
+                  <p className="eyebrow text-accentSoft">Studily&apos;s tip</p>
+                  <p className="mt-0.5 text-xs font-medium text-muted">Your study buddy</p>
+                </div>
               </div>
               <h2 className="mt-4 text-lg font-semibold leading-snug tracking-tight text-ink">{nudgeTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted">{nudgeText}</p>
               <Link to="/assistant" className="btn-secondary mt-5 border-accent/25 bg-panel/60">
-                Ask your AI coach
+                Ask Studily
                 <ArrowRight size={15} />
               </Link>
             </div>

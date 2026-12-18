@@ -258,11 +258,36 @@ const requireAuth: RequestHandler = async (req, res, next) => {
 /* Bootstrap                                                           */
 /* ------------------------------------------------------------------ */
 
+const DEFAULT_AI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+const DEFAULT_AI_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
+  "gemini-3.1-flash-lite",
+  "gemma-4-31b-it",
+];
+
 function aiKey() {
   return (process.env.AI_API_KEY || "").trim();
 }
+function aiBaseUrl() {
+  return (process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL).trim().replace(/\/+$/, "");
+}
 function aiModel() {
-  return (process.env.AI_MODEL || "gpt-4o-mini").trim();
+  return (process.env.AI_MODEL || "").trim() || DEFAULT_AI_MODELS[0];
+}
+function aiFallbackModels() {
+  const raw = (process.env.AI_FALLBACK_MODELS || "").trim();
+  if (!raw) return DEFAULT_AI_MODELS;
+  return raw
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean);
+}
+function aiCandidates() {
+  // Always try the primary model first for each new message.
+  return Array.from(new Set([aiModel(), ...aiFallbackModels()]));
 }
 
 async function buildBootstrap(userId: string) {
@@ -896,43 +921,68 @@ function localCoachReply(message: string, s: CoachSnapshot): string {
     `2. ${s.overdue.length === 0 && s.todayMinutes < s.goals.dailyMinutes ? `Study for ${minsText(s.goals.dailyMinutes - s.todayMinutes)} to reach today's goal.` : "Protect one 25-minute focus block for your weakest subject this week."}`,
     "3. Ask me for a **study plan** or a **progress check** any time.",
     "",
-    "_Built-in study coach. Add an AI provider key on the server for open-ended AI answers._",
+    "_From Studily's built-in study guide._",
   ].join("\n");
 }
 
 async function callAI(history: { role: string; content: string }[], snapshot: CoachSnapshot): Promise<string> {
   const key = aiKey();
   if (!key) throw new Error("AI provider is not configured.");
-  const baseUrl = (process.env.AI_BASE_URL || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+  const baseUrl = aiBaseUrl();
+  const candidates = aiCandidates();
   const system = [
-    "You are StudyUp Coach, a calm, practical study assistant inside the StudyUp student productivity app.",
+    "You are Studily, a little yellow pencil with a pink eraser who helps students study inside the StudyUp app.",
+    "You are a calm, practical study buddy. Be friendly and encouraging without being childish.",
     "Use only the student's real data below. Never invent tasks, events, grades, or study time.",
     "Give short, specific answers (at most 220 words) with clean Markdown. Prefer concrete next steps over generic advice.",
     "If the student asks for a plan, use their overdue tasks, upcoming deadlines, goals, and subject progress.",
-    "Be encouraging without being childish. Do not shame the student for missed goals.",
+    "Do not shame the student for missed goals. If you are unsure, say so and suggest a small next step.",
     "Today's date in the student's timezone is " + snapshot.today + ".",
     "STUDENT DATA (JSON): " + JSON.stringify(snapshot),
   ].join("\n");
-  const response = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model: aiModel(),
-      temperature: 0.6,
-      max_tokens: 800,
-      messages: [{ role: "system", content: system }, ...history],
-    }),
-    signal: AbortSignal.timeout(35000),
-  });
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`AI provider returned ${response.status}: ${text.slice(0, 300)}`);
+
+  let lastError = "No AI model is configured.";
+  for (const model of candidates) {
+    try {
+      const response = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model,
+          temperature: 0.6,
+          max_tokens: 800,
+          messages: [{ role: "system", content: system }, ...history],
+        }),
+        // Keep each model attempt short so one busy model cannot hold up the chat.
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        const text = await response.text().catch(() => "");
+        const error = new Error(`model ${model} returned ${response.status}: ${text.slice(0, 300)}`) as Error & { status?: number };
+        error.status = response.status;
+        throw error;
+      }
+      const data = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
+      const raw = data.choices?.[0]?.message?.content;
+      const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p: { text?: string }) => p?.text ?? "").join("") : "";
+      if (!content.trim()) throw new Error(`model ${model} returned an empty reply`);
+      if (model !== candidates[0]) {
+        console.warn(`[assistant] primary model ${candidates[0]} failed; fallback ${model} answered.`);
+      }
+      return content.trim();
+    } catch (error) {
+      const status = (error as { status?: number }).status;
+      const retryable = status === undefined || status === 429 || status === 404 || status >= 500;
+      lastError = error instanceof Error ? error.message : String(error);
+      if (!retryable) {
+        console.error(`[assistant] ${lastError}`);
+        throw error;
+      }
+      const hasNext = candidates.indexOf(model) < candidates.length - 1;
+      console.error(`[assistant] ${lastError}${hasNext ? "; trying the next model" : ""}`);
+    }
   }
-  const data = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
-  const raw = data.choices?.[0]?.message?.content;
-  const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p: { text?: string }) => p?.text ?? "").join("") : "";
-  if (!content.trim()) throw new Error("AI provider returned an empty response.");
-  return content.trim();
+  throw new Error(`All AI models failed. Last error: ${lastError}`);
 }
 
 app.get("/api/assistant/messages", requireAuth, async (req, res) => {
@@ -975,8 +1025,8 @@ app.post("/api/assistant/chat", requireAuth, async (req, res) => {
     reply = localCoachReply(message, snapshot);
     mode = "coach";
     notice = aiKey()
-      ? "The AI provider is unavailable right now, so StudyUp used its built-in study coach."
-      : "No AI provider key is set, so StudyUp used its built-in study coach with your real data.";
+      ? "Studily could not reach an AI model right now, so this reply comes from the built-in Studily study guide."
+      : "No AI key is set, so Studily used the built-in study guide with your real data.";
   }
 
   const assistantMessage = { id: randomUUID(), role: "assistant", content: reply, createdAt: new Date().toISOString() };

@@ -12,8 +12,9 @@ StudyUp is a student study and productivity app. It helps students plan study se
 - **Analytics:** daily, weekly, and monthly stats, subject breakdown, and a streak heatmap.
 - **Goals:** daily, weekly, and monthly targets, milestones, and personal records.
 - **Calendar:** study sessions, exams, and deadlines in a month view.
-- **AI study coach:** a chat window where students ask questions and get answers based on their saved StudyUp data.
+- **Studily:** a pencil mascot and study buddy who answers questions in the chat using the student's saved StudyUp data.
 - **Installable app:** add StudyUp to a phone or computer Home Screen. It opens in its own window and has an offline page.
+- **Patch notes:** a What's new page with the latest changes. Edit `src/data/patchNotes.ts` to add a release.
 
 ## Setup
 
@@ -26,17 +27,19 @@ bun start       # serve the built app on http://127.0.0.1:3001
 
 Copy `.env.example` to `.env` to change the port, connect a database, or connect an AI provider.
 
-## AI study coach
+## Studily AI
 
-The chat box works without a key. In that mode, the built-in coach answers from your real stats and tasks. For full AI answers, set these values in `.env`:
+The chat box works without a key. In that mode, Studily answers from the built-in study guide with your real stats and tasks. For full AI answers, add one key to `.env`:
 
 ```env
 AI_API_KEY=your_key
-AI_BASE_URL=https://api.openai.com/v1
-AI_MODEL=gpt-4o-mini
 ```
 
-Any OpenAI-compatible chat completions provider works. Restart the server after you change `.env`.
+The defaults use Google Gemini: base URL `https://generativelanguage.googleapis.com/v1beta/openai` and model `gemini-3.8-flash`. If a model is rate-limited, missing, returns a server error, or sends an empty reply, Studily tries the next model in this order:
+
+`gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.1-flash-lite`, `gemma-4-31b-it`
+
+Each new message starts with the primary model again. Any OpenAI-compatible provider works through these optional overrides: `AI_BASE_URL`, `AI_MODEL`, and `AI_FALLBACK_MODELS` (comma separated). Restart the server after you change `.env`.
 
 ## Motion
 
@@ -61,7 +64,7 @@ Render settings:
 - Start command: `bun server/index.ts`
 - Health check path: `/api/health`
 - Environment variables: `HOST=0.0.0.0`, `TURSO_DATABASE_URL` (secret), `TURSO_AUTH_TOKEN` (secret)
-- Optional AI variables: `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`
+- AI variables: `AI_API_KEY` (secret). Optional overrides: `AI_BASE_URL`, `AI_MODEL`, `AI_FALLBACK_MODELS`
 
 The free service sleeps after about 15 minutes with no visitors, so the first load can take about a minute. The free local disk is not permanent, which is why data lives in Turso (hosted SQLite) in production.
 

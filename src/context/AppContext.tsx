@@ -64,7 +64,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const DEFAULT_AI: AIStatus = { configured: false, model: "gpt-4o-mini" };
+const DEFAULT_AI: AIStatus = { configured: false, model: "gemini-3.8-flash" };
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -357,7 +357,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const res = await request<ChatResponse>(
         "/api/assistant/chat",
         { method: "POST", body: { message, timezoneOffsetMinutes: new Date().getTimezoneOffset() } },
-        "The assistant could not answer.",
+        "Studily could not answer.",
       );
       setData((prev) => (prev ? { ...prev, ai: res.ai } : prev));
       return res;

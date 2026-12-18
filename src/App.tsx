@@ -12,6 +12,7 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import GoalsPage from "./pages/GoalsPage";
 import CalendarPage from "./pages/CalendarPage";
 import AssistantPage from "./pages/AssistantPage";
+import PatchNotesPage from "./pages/PatchNotesPage";
 
 export default function App() {
   const { user, authLoading, bootError, reload, dataLoading } = useApp();
@@ -42,7 +43,10 @@ export default function App() {
   return (
     <BrowserRouter>
       {!user ? (
-        <AuthPage />
+        <Routes>
+          <Route path="/whats-new" element={<PatchNotesPage publicView />} />
+          <Route path="*" element={<AuthPage />} />
+        </Routes>
       ) : (
         <Routes>
           <Route element={<Layout />}>
@@ -54,6 +58,7 @@ export default function App() {
             <Route path="/goals" element={<GoalsPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
+            <Route path="/whats-new" element={<PatchNotesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
