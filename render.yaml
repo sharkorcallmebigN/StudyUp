@@ -1,0 +1,26 @@
+# Render Blueprint for StudyUp (free web service).
+# The name "studyup" is already taken on Render, so this uses https://studyup-app.onrender.com.
+# Secrets are not stored here. Add them in the Render dashboard.
+services:
+  - type: web
+    name: studyup-app
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: bun install --frozen-lockfile && bun run build
+    startCommand: bun server/index.ts
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        value: https://api.openai.com/v1
+      - key: AI_MODEL
+        value: gpt-4o-mini

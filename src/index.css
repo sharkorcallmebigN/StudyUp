@@ -1,0 +1,302 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --canvas: 247 248 253;
+  --panel: 255 255 255;
+  --raised: 241 243 252;
+  --line: 219 224 242;
+  --ink: 19 22 37;
+  --muted: 90 101 128;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: 10 11 18;
+  --panel: 17 19 30;
+  --raised: 26 29 44;
+  --line: 43 48 69;
+  --ink: 243 245 252;
+  --muted: 151 159 183;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: rgb(var(--line)) transparent;
+  }
+
+  body {
+    @apply min-h-screen bg-canvas font-sans text-ink antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+    opacity: 0.75;
+    cursor: pointer;
+  }
+
+  .dark input[type="date"]::-webkit-calendar-picker-indicator,
+  .dark input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.85);
+  }
+
+  ::selection {
+    background: rgb(122 92 245 / 0.34);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--line));
+    border-radius: 999px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line/80 bg-panel shadow-card;
+  }
+
+  .card-hover {
+    @apply transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-accent/35 hover:shadow-glow;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-12px_rgba(122,92,245,0.95)] transition duration-200 hover:bg-[#6a4de8] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-raised px-4 py-2.5 text-sm font-semibold text-ink transition duration-200 hover:border-accent/40 hover:bg-raised/70 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted transition duration-200 hover:bg-raised hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-bad/25 bg-bad/10 px-4 py-2.5 text-sm font-semibold text-bad transition duration-200 hover:bg-bad/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .icon-btn {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted transition duration-200 hover:bg-raised hover:text-ink active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-line bg-raised/70 px-3.5 py-2.5 text-sm text-ink outline-none transition duration-200 placeholder:text-muted/55 focus:border-accent/70 focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-muted;
+  }
+
+  .section-title {
+    @apply text-base font-semibold tracking-tight text-ink;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-raised;
+  }
+
+  .surface-grid {
+    background-image:
+      linear-gradient(rgb(var(--line) / 0.28) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--line) / 0.28) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+}
+
+/* Soft ambient light behind the app. It stays decorative and never blocks input. */
+.app-ambient {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.app-ambient::before,
+.app-ambient::after {
+  content: "";
+  position: absolute;
+  width: 42rem;
+  height: 42rem;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.16;
+}
+
+.app-ambient::before {
+  top: -18rem;
+  right: -10rem;
+  background: #7a5cf5;
+}
+
+.app-ambient::after {
+  bottom: -24rem;
+  left: 12rem;
+  background: #3f8cff;
+  opacity: 0.1;
+}
+
+.dark .app-ambient::before {
+  opacity: 0.24;
+}
+
+/* Soft page transitions. View Transitions API when available; GSAP handles older browsers. */
+::view-transition-group(root) {
+  animation-duration: 0.28s;
+}
+
+::view-transition-old(root) {
+  animation: page-fade-out 0.2s ease-in both;
+}
+
+::view-transition-new(root) {
+  animation: page-slide-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes page-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Decorative study shapes. They sit behind content and never block clicks. */
+.book-decor {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  color: #7a5cf5;
+}
+
+.book-decor .book-decor-item {
+  position: absolute;
+  opacity: 0.07;
+}
+
+.dark .book-decor .book-decor-item {
+  opacity: 0.085;
+}
+
+.book-decor-books {
+  width: 210px;
+  right: 2.5%;
+  bottom: 5%;
+  transform: rotate(-7deg);
+  color: rgb(var(--ink));
+}
+
+.book-decor-open {
+  width: 230px;
+  right: 4%;
+  top: 9%;
+  transform: rotate(6deg);
+}
+
+.book-decor-bookmark {
+  width: 64px;
+  left: 23%;
+  top: 16%;
+  transform: rotate(-11deg);
+  display: none;
+}
+
+.book-decor-pencil {
+  width: 240px;
+  left: 25%;
+  bottom: 8%;
+  transform: rotate(-18deg);
+  color: rgb(var(--ink));
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .book-decor-bookmark,
+  .book-decor-pencil {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .book-decor-open {
+    width: 165px;
+    top: 12%;
+    right: -6%;
+  }
+  .book-decor-books {
+    width: 155px;
+    bottom: 3%;
+    right: -5%;
+  }
+}
+
+/* Recharts focus outlines can look heavy on mouse click. Keep them for keyboard users. */
+.recharts-wrapper svg:focus {
+  outline: none;
+}
+
+.recharts-surface:focus-visible {
+  outline: 2px solid rgb(122 92 245 / 0.7);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

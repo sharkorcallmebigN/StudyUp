@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0b12" />
+    <title>Offline · StudyUp</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #f7f8fd;
+        --panel: #ffffff;
+        --line: #dce1f3;
+        --ink: #141726;
+        --muted: #5c6782;
+        --accent: #7357f5;
+        --accent-soft: #9b86ff;
+        --sky: #3f8cff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --canvas: #0a0b12;
+          --panel: #11131e;
+          --line: #2a2f44;
+          --ink: #f3f5fc;
+          --muted: #969eb6;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(circle at 85% 0%, rgba(115, 87, 245, 0.18), transparent 42%),
+          radial-gradient(circle at 10% 100%, rgba(63, 140, 255, 0.12), transparent 45%),
+          var(--canvas);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+        padding: 36px 28px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: var(--panel);
+        box-shadow: 0 24px 60px -30px rgba(16, 18, 30, 0.55);
+      }
+      .logo {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 20px;
+        display: grid;
+        place-items: center;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #9b86ff, #7357f5 52%, #3f8cff);
+        box-shadow: 0 14px 34px -14px rgba(115, 87, 245, 0.9);
+      }
+      .logo svg {
+        width: 42px;
+        height: 42px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 0 10px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .decor {
+        margin: 18px auto 0;
+        width: 100%;
+        max-width: 260px;
+        opacity: 0.35;
+        color: var(--accent);
+      }
+      button {
+        margin-top: 22px;
+        width: 100%;
+        border: 0;
+        border-radius: 14px;
+        padding: 12px 18px;
+        font: inherit;
+        font-weight: 600;
+        color: #fff;
+        cursor: pointer;
+        background: linear-gradient(135deg, #8467ff, #7357f5 55%, #4b8dff);
+        box-shadow: 0 12px 28px -14px rgba(115, 87, 245, 0.9);
+      }
+      button:active {
+        transform: scale(0.985);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 20c-5-4-12-6-19-5v27c7-1 14 1 19 5V20Z" fill="#fff" fill-opacity="0.97" />
+          <path d="M32 20c5-4 12-6 19-5v27c-7-1-14 1-19 5V20Z" fill="#fff" fill-opacity="0.88" />
+          <path d="M32 20v27" stroke="#6b52ef" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round" />
+          <path d="M40 26c2-1 4-2 6-2M40 32c2-1 4-2 6-2" stroke="#6b52ef" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </div>
+      <h1>You are offline</h1>
+      <p>StudyUp cannot reach the internet right now. Check your connection, then try again.</p>
+      <p>Your saved work is kept safely on your account and will be here when you reconnect.</p>
+      <svg class="decor" viewBox="0 0 260 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="18" y="44" width="112" height="14" rx="5" stroke="currentColor" stroke-width="2.5" />
+        <rect x="28" y="30" width="100" height="14" rx="5" stroke="currentColor" stroke-width="2.5" />
+        <rect x="38" y="16" width="86" height="14" rx="5" stroke="currentColor" stroke-width="2.5" />
+        <path d="M166 22c12-5 24-5 36 0v28c-12-5-24-5-36 0V22Z" stroke="currentColor" stroke-width="2.5" />
+        <path d="M238 22c-12-5-24-5-36 0v28c12-5 24-5 36 0V22Z" stroke="currentColor" stroke-width="2.5" />
+        <path d="M202 22v28" stroke="currentColor" stroke-width="2.5" />
+      </svg>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+    <script>
+      window.addEventListener("online", function () {
+        window.location.reload();
+      });
+    </script>
+  </body>
+</html>

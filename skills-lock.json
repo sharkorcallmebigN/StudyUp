@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "gsap-motion": {
+      "commit": "42dd41ec0b700999d2d013f19affa3c72333f265",
+      "computedHash": "a7bfcc8e2d17b7ee791160ac2d96b5b401b56294eff599df86cc91ec23963611",
+      "installMode": "copy",
+      "skillPath": "skills/proprietary-free/gsap-motion/SKILL.md",
+      "source": "Hmzbo/animation-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
