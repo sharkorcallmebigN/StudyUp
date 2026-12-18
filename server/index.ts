@@ -1310,6 +1310,50 @@ async function touchStudySet(userId: string, setId: string) {
   await db.query("UPDATE study_sets SET updated_at = ? WHERE id = ? AND user_id = ?").run(new Date().toISOString(), setId, userId);
 }
 
+type NoteRow = {
+  id: string;
+  user_id: string;
+  subject_id: string | null;
+  title: string;
+  body: string;
+  pinned: number;
+  created_at: string;
+  updated_at: string;
+};
+
+function mapNote(row: NoteRow) {
+  return {
+    id: row.id,
+    subjectId: row.subject_id,
+    title: row.title,
+    body: row.body,
+    pinned: Boolean(row.pinned),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function getOwnedNote(userId: string, id: string): Promise<NoteRow | null> {
+  return (await db.query("SELECT * FROM notes WHERE id = ? AND user_id = ?").get(id, userId)) as NoteRow | null;
+}
+
+async function listNotes(userId: string, subjectId?: string | null, q?: string) {
+  let sql = "SELECT * FROM notes WHERE user_id = ?";
+  const params: unknown[] = [userId];
+  if (subjectId) {
+    sql += " AND subject_id = ?";
+    params.push(subjectId);
+  }
+  if (q) {
+    sql += " AND (title LIKE ? OR body LIKE ?)";
+    const like = `%${q.replace(/%/g, "\\%").replace(/_/g, "\\_")}%`;
+    params.push(like, like);
+  }
+  sql += " ORDER BY pinned DESC, updated_at DESC, created_at DESC";
+  const rows = (await db.query(sql).all(...params)) as NoteRow[];
+  return rows.map(mapNote);
+}
+
 function parseGeneratedSet(content: string): { title: string; cards: { term: string; definition: string }[] } {
   const cleaned = content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
   const candidates = [cleaned];
@@ -1601,6 +1645,72 @@ app.post("/api/sets/:id/attempts", requireAuth, async (req, res) => {
     .run(attempt.id, setId, userId, mode, score, total, attempt.createdAt);
   await touchStudySet(userId, setId);
   res.status(201).json({ attempt });
+});
+
+/* ------------------------------------------------------------------ */
+/* Notes                                                               */
+/* ------------------------------------------------------------------ */
+
+app.get("/api/notes", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const subjectId = typeof req.query.subjectId === "string" ? req.query.subjectId : undefined;
+  const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 200) : undefined;
+  if (subjectId) {
+    const owned = await resolveSubject(userId, subjectId);
+    if (owned === undefined) return void res.status(400).json({ error: "That subject does not exist." });
+  }
+  const notes = await listNotes(userId, subjectId || null, q || undefined);
+  res.json({ notes });
+});
+
+app.post("/api/notes", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const title = cleanText(body.title, 200);
+  if (!title) return void res.status(400).json({ error: "Give your note a title." });
+  const noteBody = typeof body.body === "string" ? body.body.slice(0, 50000) : "";
+  const subjectId = await resolveSubject(userId, body.subjectId);
+  if (subjectId === undefined) return void res.status(400).json({ error: "That subject does not exist." });
+  const pinned = body.pinned === true ? 1 : 0;
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  await db
+    .query("INSERT INTO notes (id, user_id, subject_id, title, body, pinned, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(id, userId, subjectId, title, noteBody, pinned, now, now);
+  res.status(201).json({ note: mapNote((await getOwnedNote(userId, id))!) });
+});
+
+app.get("/api/notes/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const note = await getOwnedNote(userId, paramId(req));
+  if (!note) return void res.status(404).json({ error: "Note not found." });
+  res.json({ note: mapNote(note) });
+});
+
+app.patch("/api/notes/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const current = await getOwnedNote(userId, paramId(req));
+  if (!current) return void res.status(404).json({ error: "Note not found." });
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const title = body.title !== undefined ? cleanText(body.title, 200) : current.title;
+  if (!title) return void res.status(400).json({ error: "Give your note a title." });
+  let subjectId: string | null | undefined = current.subject_id;
+  if (body.subjectId !== undefined) subjectId = await resolveSubject(userId, body.subjectId);
+  if (subjectId === undefined) return void res.status(400).json({ error: "That subject does not exist." });
+  const noteBody = body.body !== undefined ? (typeof body.body === "string" ? body.body.slice(0, 50000) : "") : current.body;
+  const pinned = body.pinned !== undefined ? (body.pinned === true ? 1 : 0) : current.pinned;
+  await db
+    .query("UPDATE notes SET title = ?, subject_id = ?, body = ?, pinned = ?, updated_at = ? WHERE id = ? AND user_id = ?")
+    .run(title, subjectId, noteBody, pinned, new Date().toISOString(), current.id, userId);
+  res.json({ note: mapNote((await getOwnedNote(userId, current.id))!) });
+});
+
+app.delete("/api/notes/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const note = await getOwnedNote(userId, paramId(req));
+  if (!note) return void res.status(404).json({ error: "Note not found." });
+  await db.query("DELETE FROM notes WHERE id = ? AND user_id = ?").run(note.id, userId);
+  res.json({ ok: true });
 });
 
 /* ------------------------------------------------------------------ */

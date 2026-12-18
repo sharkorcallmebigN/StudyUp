@@ -14,6 +14,8 @@ import CalendarPage from "./pages/CalendarPage";
 import AssistantPage from "./pages/AssistantPage";
 import SetsPage from "./pages/SetsPage";
 import SetDetailPage from "./pages/SetDetailPage";
+import NotesPage from "./pages/NotesPage";
+import NoteEditorPage from "./pages/NoteEditorPage";
 import PatchNotesPage from "./pages/PatchNotesPage";
 
 export default function App() {
@@ -61,6 +63,8 @@ export default function App() {
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/sets" element={<SetsPage />} />
             <Route path="/sets/:id" element={<SetDetailPage />} />
+            <Route path="/notes" element={<NotesPage />} />
+            <Route path="/notes/:id" element={<NoteEditorPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/whats-new" element={<PatchNotesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

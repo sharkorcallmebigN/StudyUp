@@ -120,4 +120,18 @@ export const SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS idx_cards_set ON study_cards(set_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_cards_user ON study_cards(user_id, set_id);
   CREATE INDEX IF NOT EXISTS idx_attempts_set ON study_attempts(set_id, created_at);
+
+  CREATE TABLE IF NOT EXISTS notes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    subject_id TEXT REFERENCES subjects(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    pinned INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_notes_user ON notes(user_id, updated_at);
+  CREATE INDEX IF NOT EXISTS idx_notes_subject ON notes(user_id, subject_id);
 `;

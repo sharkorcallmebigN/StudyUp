@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarDays,
   CheckSquare,
+  FileText,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -35,6 +36,7 @@ const NAV_ITEMS: { to: string; label: string; icon: LucideIcon; end?: boolean; s
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/sets", label: "Study Sets", icon: Layers },
+  { to: "/notes", label: "Notes", icon: FileText },
   { to: "/assistant", label: "Studily", icon: Megaphone, studily: true },
   { to: "/whats-new", label: "What's new", icon: Megaphone },
 ];
